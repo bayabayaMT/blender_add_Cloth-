@@ -7,6 +7,8 @@
 <style>
 :root{color-scheme:dark;--bg:#1d1d1d;--panel:#2b2b2b;--line:#3d3d3d;--ink:#e6e6e6;--mut:#a3a3a3;--org:#ff8a1f;--grn:#6bd28f;--blu:#8fb8ff}
 *{box-sizing:border-box;min-width:0}
+html[data-theme="asset"]{color-scheme:light;--bg:#eef3fb;--panel:#fff;--line:#c9d6ee;--ink:#1f2d4d;--mut:#5d6b8a;--org:#3f73d9;--grn:#5fbf6a;--blu:#3f73d9}
+body{transition:background .3s,color .3s}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif}
 main{max-width:760px;margin:0 auto;padding:40px 16px 48px}
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:0 0 28px;overflow-x:auto}
@@ -23,8 +25,14 @@ h1{font-size:32px;line-height:1.1;margin:0 0 6px;letter-spacing:-.02em}
 .end::before{content:"";position:absolute;left:4px;top:5px;width:13px;height:13px;border-radius:50%;background:var(--bg);border:3px solid var(--org)}
 .end.base::before{border-color:var(--grn)}
 .end.base{margin:10px 0 0 -28px}
-.flow .ladder::before{background:var(--blu)}
-.flow .end::before{border-color:var(--blu)}
+.flow .ladder::before{background:linear-gradient(#3f73d9,#5fbf6a,#8b78e6)}
+.flow .end::before{border-color:#3f73d9}
+.flow .end:last-child::before{border-color:#8b78e6}
+.hero{display:flex;align-items:end;justify-content:space-between;gap:16px}
+.hero img{width:clamp(84px,18vw,128px);height:auto;flex:none;margin-bottom:18px;filter:drop-shadow(0 6px 10px #3f73d933)}
+html[data-theme="asset"] a.card{box-shadow:0 2px 0 #c9d6ee}
+html[data-theme="asset"] .lv.step{background:#2f4a7a;color:#fff}
+html[data-theme="asset"] .empty{background:#fff}
 a.card{display:block;padding:16px 20px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:inherit;text-decoration:none;margin-bottom:12px}
 a.card:hover,a.card:focus-visible{border-color:var(--org);outline:none}
 a.card b{display:block;font-size:18px;line-height:1.3}
@@ -55,8 +63,13 @@ a.card span{color:var(--mut);font-size:14px}
   </section>
 
   <section role="tabpanel" id="p-asset" aria-labelledby="tab-asset" class="flow" hidden>
-    <h1>3D 에셋 제작 흐름도</h1>
-    <p class="sub">에셋 하나가 기획에서 완성까지 거치는 단계를 순서대로 정리합니다. 위에서 아래로 진행됩니다.</p>
+    <div class="hero">
+      <div>
+        <h1>3D 에셋 제작 흐름도</h1>
+        <p class="sub">에셋 하나가 기획에서 완성까지 거치는 단계를 순서대로 정리합니다. 위에서 아래로 진행됩니다.</p>
+      </div>
+      <img src="img/mascot.svg" alt="" width="128" height="154">
+    </div>
     <div class="ladder">
       <p class="end">시작</p>
       <div id="list-asset"></div>
@@ -75,7 +88,7 @@ const BLENDER=[
   {f:"blender-dissolve-edges.html",t:"대각선만 지우기, Dissolve Edges",d:"면은 남기고 선만 녹이기 · Delete와 차이 · Tris to Quads",level:1,order:1}
 ];
 const ASSET=[
-  /* 예: {f:"asset-01-concept.html",t:"기획 · 레퍼런스",d:"...",step:1}, */
+  {f:"asset-uv-two-channels.html",t:"UV 두 세트로 색과 빛 따로 입히기",d:"한 면이 UV1로 색 아틀라스를, UV2로 밝기 아틀라스를 읽는 흐름 · 면에 마우스를 올려 따라가기",step:4},
 ];
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -101,6 +114,7 @@ function show(id,focus){
     b.tabIndex=on?0:-1;
     document.getElementById(b.getAttribute("aria-controls")).hidden=!on;
   });
+  document.documentElement.dataset.theme=t.id.slice(4);
   if(focus)t.focus();
   return t.id.slice(4);
 }

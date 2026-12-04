@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UV 두 세트로 색과 빛 따로 입히기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* 3D asset theme: pale blue paper, navy title bars, line-art mascot (matches the user's UV0/UV1/UV2 reference sheet).
+   UV1 path = blue (colour, like UV0's role), UV2 path = green (light, like a lightmap channel). Hover/tap a face on the model map → lines show where each UV set reads. */
+:root{color-scheme:light;--bg:#eef3fb;--panel:#fff;--line:#c9d6ee;--ink:#1f2d4d;--mut:#5d6b8a;--org:#3f73d9;--navy:#2f4a7a;--uv1:#3f73d9;--uv2:#3faa55;--sky:#3faa55;--grn:#3faa55}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(16px,3vw,32px) max(4vw,14px)}
+header.band{padding-bottom:6px;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between}
+.back{font-size:14px;color:var(--mut);text-decoration:none}
+.back:hover{color:var(--org)}
+h1{font-size:clamp(24px,3.4vw,38px);line-height:1.15;letter-spacing:-.02em;margin:2px 0 0;text-wrap:balance}
+.sub{color:var(--mut);font-size:14px;margin:4px 0 0;max-width:64ch}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;background:var(--navy);color:#fff;margin-right:6px;vertical-align:3px}
+button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;min-height:40px;padding:0 14px;cursor:pointer}
+button:hover{border-color:var(--org)}
+button:focus-visible{outline:2px solid var(--org);outline-offset:2px}
+button.pri{background:var(--navy);border-color:var(--navy);color:#fff;font-weight:700}
+.fsb{min-height:36px;padding:0 12px;font-size:14px}
+:fullscreen body{overflow-y:auto}
+.pfs .fsb{position:fixed;top:max(10px,env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));z-index:20;background:#fff;border-color:var(--org)}
+.pfs body{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+.toast{position:fixed;left:50%;top:40%;transform:translateX(-50%);z-index:21;background:#1f2d4de6;color:#fff;border:1px solid var(--org);border-radius:12px;padding:12px 18px;font-size:15px;text-align:center;pointer-events:none}
+
+/* coach */
+.coach{display:grid;grid-template-columns:auto minmax(0,1fr) auto;box-shadow:0 2px 0 var(--line);gap:10px 20px;align-items:start;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:14px}
+.num{font:700 13px "JetBrains Mono",monospace;color:var(--org)}
+.coach h2{font-size:20px;line-height:1.3;margin:2px 0 6px}
+.coach p{margin:0;max-width:68ch;font-size:15px}
+.nav{display:flex;gap:8px;align-self:end}
+.mascot{width:64px;height:auto;align-self:start}
+.strip{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+.strip button{min-height:32px;padding:0 10px;font-size:13px;color:var(--mut)}
+.strip button[aria-current="step"]{border-color:var(--org);color:var(--ink)}
+@media(max-width:640px){.coach{grid-template-columns:auto minmax(0,1fr)}.mascot{width:48px}.nav{grid-column:1/-1;justify-self:stretch}.nav button{flex:1}}
+
+/* widget */
+.wid{position:relative;display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.35fr);gap:26px 48px;background:#f8fbff;border:1px solid var(--line);border-radius:10px;padding:22px clamp(14px,2.4vw,28px)}
+@media(max-width:820px){.wid{grid-template-columns:minmax(0,1fr)}.wid>div:first-of-type{max-width:380px;width:100%;justify-self:center}}
+.ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3;overflow:visible}
+.ov path{fill:none;stroke-width:2.5;stroke-linecap:round}
+.cap{font-size:13px;color:var(--mut);margin:0 0 8px;line-height:1.35}
+.cap b{color:var(--ink);font-weight:700}
+.read{font-size:13px;color:var(--mut);margin-top:8px;min-height:2.7em;line-height:1.4}
+.read b{color:var(--ink)}
+.mono{font-family:"JetBrains Mono",monospace;font-size:12.5px}
+
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;background:#000;border:2px solid #000;border-radius:4px;aspect-ratio:7/6}
+.grid .c{position:relative;transition:transform .12s}
+#model{outline:none;cursor:crosshair;touch-action:manipulation}
+#model:focus-visible{box-shadow:0 0 0 2px var(--org)}
+#model .c::after,.mini .c::after{content:"";position:absolute;inset:-2px;border:3px solid transparent;border-radius:2px;pointer-events:none}
+#model .c.sel::after{border-color:#fff;box-shadow:0 0 0 2px #000,0 0 14px #fff8}
+.mini .c.sel::after{border-color:#fff;box-shadow:0 0 0 1px #000}
+.grid .c.hit::after{border-color:#fff;border-style:dashed}
+.modelwrap{position:relative;padding-top:26px}
+.sun{position:absolute;right:0;top:0;font-size:12.5px;color:#a77a00;display:flex;align-items:center;gap:4px}
+.sun i{display:inline-block;width:14px;height:14px;border-radius:50%;background:radial-gradient(#fff6c8,#ffcf4a);box-shadow:0 0 10px #ffd86a}
+
+.branches{display:grid;gap:30px;align-content:start}
+.br{transition:opacity .25s}
+.br.dim{opacity:.22}
+.br{background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.br .in{padding:14px 14px 4px}
+.br h3{font-size:14px;margin:0;padding:8px 14px;display:flex;align-items:center;gap:8px;background:var(--navy);color:#fff}
+.br h3 .dot{width:10px;height:10px;border-radius:50%;box-shadow:0 0 0 2px #fff}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(52px,.55fr);gap:clamp(20px,3.4vw,40px);align-items:start}
+.mini{gap:1px;border-width:1px}
+
+.atlaswrap{position:relative;padding:0 0 16px 16px}
+.atlas{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:3px;background:#000;border:3px solid #000;border-radius:3px;aspect-ratio:1}
+.atlas .q{cursor:pointer;position:relative}
+.atlas .q.on{outline:3px solid #fff;outline-offset:-3px}
+.atlas .q.rev{outline:3px dashed #fff;outline-offset:-3px}
+.pin{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#fff;border:2px solid #000;z-index:2;pointer-events:none;transition:left .2s,top .2s}
+.pin::before{content:"";position:absolute;inset:-7px;border-radius:50%;border:2px solid #fff;opacity:.6;animation:pulse 1.4s infinite}
+@keyframes pulse{from{transform:scale(.6);opacity:.8}to{transform:scale(1.4);opacity:0}}
+@media(prefers-reduced-motion:reduce){.pin::before{animation:none}}
+.ax{position:absolute;font:500 10px "JetBrains Mono",monospace;color:var(--mut)}
+.ax.u0{left:16px;bottom:0}.ax.u1{right:0;bottom:0}.ax.v1{left:0;top:0}.ax.v0{left:0;bottom:14px}
+.ax.un{left:50%;bottom:0;transform:translateX(-25%);color:var(--ink)}.ax.vn{left:2px;top:50%;transform:translateY(-50%);color:var(--ink)}
+
+.sw{aspect-ratio:1;border:2px solid #000;border-radius:6px}
+.mix{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;border-top:1px solid var(--line);padding-top:18px;transition:opacity .25s}
+.mix.dim{opacity:.22}
+.mix .sw{width:46px}
+.mix .op{font:700 20px "JetBrains Mono",monospace;color:var(--mut)}
+.mix .fac{font:700 15px "JetBrains Mono",monospace;padding:6px 10px;border:1px solid var(--line);border-radius:6px}
+.mix .res{width:58px;box-shadow:0 0 0 3px var(--navy)}
+.mix .note{font-size:13px;color:var(--mut);flex-basis:100%}
+
+/* notes */
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;padding-top:6px}
+.notes div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.notes h3{font-size:15px;margin:0 0 6px}
+.notes div{box-shadow:0 2px 0 var(--line)}
+.notes h3{color:var(--navy)}
+.notes p,.notes li{font-size:14px;color:#33415f;margin:0}
+.notes ul{margin:0;padding-left:18px}
+.notes code{font:500 12.5px "JetBrains Mono",monospace;background:#eef3fb;padding:1px 5px;border-radius:4px}
+.path{font-size:13.5px;margin-top:6px}
+.path span{display:inline-block;background:#eef3fb;border:1px solid var(--line);border-radius:5px;padding:0 6px;margin:2px 0}
+.src{font-size:12px;color:var(--mut)}
+.src a{color:var(--mut)}
+</style>
+</head>
+<body>
+<header class="band">
+  <div>
+    <a class="back" href="./#asset">← 3D 에셋 제작 흐름도</a>
+    <h1><span class="tag">UV</span>UV 두 세트로 색과 빛 따로 입히기</h1>
+    <p class="sub">면 하나가 <b style="color:var(--uv1)">UV1</b>로 색 그림을, <b style="color:var(--uv2)">UV2</b>로 밝기 그림을 따로 읽어서 화면 색이 됩니다. 왼쪽 지도에서 면을 가리키거나 눌러 선을 따라가 보세요.</p>
+  </div>
+  <button id="fs" class="fsb" hidden aria-label="전체화면 켜기">⛶ 전체화면</button>
+</header>
+
+<main class="band" style="padding-top:8px">
+  <section class="coach" aria-live="polite">
+    <img class="mascot" src="img/mascot.svg" alt="" width="64" height="77">
+    <div>
+      <div class="num" id="snum"></div>
+      <h2 id="stitle"></h2>
+      <p id="sbody"></p>
+    </div>
+    <div class="nav">
+      <button id="prev">이전</button>
+      <button class="pri" id="next">다음</button>
+    </div>
+    <div class="strip" id="strip"></div>
+  </section>
+
+  <div class="wid" id="wid">
+    <svg class="ov" id="ov" aria-hidden="true">
+      <defs>
+        <marker id="ah-o" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3f73d9"/></marker>
+        <marker id="ah-s" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3faa55"/></marker>
+      </defs>
+      <g id="lines"></g>
+    </svg>
+
+    <div>
+      <p class="cap"><b>모델 표면</b> · 화면에 보이는 최종 결과<br>(그림의 Example Map)</p>
+      <div class="modelwrap">
+        <span class="sun"><i></i>광원</span>
+        <div class="grid" id="model" tabindex="0" aria-label="모델 표면 격자. 방향키로 면을 고를 수 있어요"></div>
+      </div>
+      <div class="read" id="rmodel" aria-live="polite"></div>
+    </div>
+
+    <div class="branches">
+      <div class="br" id="b1">
+        <h3><span class="dot" style="background:var(--uv1)"></span>UV1 → Texture Atlas (색)</h3>
+        <div class="in">
+        <div class="row">
+          <div><p class="cap">UV1 지도</p><div class="grid mini" id="m1"></div></div>
+          <div><p class="cap">Texture Atlas</p>
+            <div class="atlaswrap"><div class="atlas" id="a1"><span class="pin" id="p1"></span></div>
+              <span class="ax v1">1</span><span class="ax v0">0</span><span class="ax u0">0</span><span class="ax u1">1</span><span class="ax un">u→</span><span class="ax vn">v</span></div>
+          </div>
+          <div><p class="cap">읽은 색</p><div class="sw" id="s1"></div></div>
+        </div>
+        <div class="read" id="r1"></div>
+        </div>
+      </div>
+
+      <div class="br" id="b2">
+        <h3><span class="dot" style="background:var(--uv2)"></span>UV2 → Light Atlas (밝기)</h3>
+        <div class="in">
+        <div class="row">
+          <div><p class="cap">UV2 지도</p><div class="grid mini" id="m2"></div></div>
+          <div><p class="cap">Light Atlas</p>
+            <div class="atlaswrap"><div class="atlas" id="a2"><span class="pin" id="p2"></span></div>
+              <span class="ax v1">1</span><span class="ax v0">0</span><span class="ax u0">0</span><span class="ax u1">1</span><span class="ax un">u→</span><span class="ax vn">v</span></div>
+          </div>
+          <div><p class="cap">읽은 밝기</p><div class="sw" id="s2"></div></div>
+        </div>
+        <div class="read" id="r2"></div>
+        </div>
+      </div>
+
+      <div class="mix" id="mix">
+        <div class="sw" id="x1" title="UV1로 읽은 색"></div>
+        <span class="op">×</span>
+        <span class="fac" id="xf">×1.0</span>
+        <span class="op">=</span>
+        <div class="sw res" id="xr" title="화면 색"></div>
+        <span class="note" id="xn"></span>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div class="toast" id="toast" hidden>두 손가락을 오므리면<br>전체화면이 닫혀요</div>
+
+<section class="band notes">
+  <div><h3>오른쪽 위 Example Map은 UV맵이 아니에요</h3><p>헷갈리는 지점입니다. 그 그림은 두 UV가 합쳐진 <b>결과 화면</b>이고, UV맵은 아래 두 장(UV1, UV2)입니다. 아래 두 장은 "이 면이 아틀라스의 어느 칸을 읽는지"를 그 칸 색으로 칠해 보여 준 것입니다.</p></div>
+  <div><h3>UV 번호에 정해진 용도는 없어요</h3><p>캐릭터 UV 그림에서는 UV0이 색, UV1이 라이트맵이었는데, 이 그림에서는 UV1이 색, UV2가 밝기입니다. 둘 다 "첫째 세트는 색, 둘째 세트는 빛"이라는 같은 구조이고, 번호만 0부터 세느냐 1부터 세느냐의 차이입니다. 그래서 이 페이지는 색 쪽을 파랑, 빛 쪽을 초록으로 칠했습니다. 프로그램마다 부르는 이름도 다릅니다.</p>
+    <ul><li>블렌더: <code>UVMap</code>, <code>UVMap.001</code></li><li>유니티 스크립트: <code>mesh.uv</code>, <code>mesh.uv2</code></li><li>언리얼: UV Channel 0, 1</li></ul></div>
+  <div><h3>블렌더에서 둘째 UV 만들기</h3><p>둘째 세트를 만들고, 셰이더에서 어느 세트를 읽을지 고릅니다.</p>
+    <p class="path"><span>Properties</span> › <span>Object Data (초록 삼각형)</span> › <span>UV Maps</span> › <span>+</span></p>
+    <p class="path"><span>Shader Editor</span> › <span>Shift+A</span> › <span>Input</span> › <span>UV Map</span> → Image Texture의 <span>Vector</span></p></div>
+  <div><h3>회색이 '원래 밝기'인 이유</h3><p>밝기 그림이 어둡게도 밝게도 해야 해서, 가운데 회색(0.5)을 ×1로 두고 결과에 2를 곱하는 약속을 씁니다. 이 그림의 Example Map도 회색 영역은 원래 색, 밝은 영역은 더 밝은 색이라 그렇게 읽으면 맞아떨어집니다. 실제 라이트맵은 보통 엔진이 둘째 UV를 만들고 빛을 구워 넣습니다.</p></div>
+  <p class="src" style="grid-column:1/-1">그림 출처: <a href="https://gamedev.stackexchange.com/questions/70972/" rel="noopener">Game Development Stack Exchange #70972</a> (그림의 색은 손으로 칠한 것이라 이 페이지의 계산 색과 조금 다릅니다)</p>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const touch=matchMedia("(pointer:coarse)").matches;
+const QN=["왼쪽 위","오른쪽 위","왼쪽 아래","오른쪽 아래"];
+const TEX=[{n:"녹색",c:[34,177,76]},{n:"갈색",c:[185,122,87]},{n:"노랑",c:[255,242,0]},{n:"파랑",c:[0,162,232]}];
+const LIT=[{n:"검정",v:0},{n:"회색",v:.5},{n:"밝은 회색",v:.75},{n:"흰색",v:1}];
+/* from the picture: which atlas cell each face reads */
+const U1=["GGBBGBY","GGBBGBB","GGBBGGG","GGBBGGG","BBBBGGG","BBBBGGG"].map(r=>[...r].map(ch=>"GRYB".indexOf(ch)));
+const U2=["MMMMLLW","MMMMLLL","MMMMLLL","MMMMMMM","MMMMMMM","MMMMMMM"].map(r=>[...r].map(ch=>"KMLW".indexOf(ch)));
+const ROWS=6,COLS=7;
+const rgb=c=>`rgb(${c.map(Math.round).join(",")})`;
+const g=v=>{const x=v*255;return [x,x,x]};
+const fac=v=>v*2;
+const fin=(r,c)=>TEX[U1[r][c]].c.map(x=>Math.min(255,x*fac(LIT[U2[r][c]].v)));
+const uvOf=q=>[(q%2)*.5+.25,1-(Math.floor(q/2)*.5+.25)];
+
+function fillGrid(el,colorAt){
+  let h="";for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)h+=`<div class="c" data-r="${r}" data-c="${c}" style="background:${colorAt(r,c)}"></div>`;
+  el.innerHTML=h;
+}
+fillGrid($("model"),(r,c)=>rgb(fin(r,c)));
+fillGrid($("m1"),(r,c)=>rgb(TEX[U1[r][c]].c));
+fillGrid($("m2"),(r,c)=>rgb(g(LIT[U2[r][c]].v)));
+const atlas=(el,list,col)=>el.insertAdjacentHTML("beforeend",list.map((x,i)=>`<div class="q" data-q="${i}" style="background:${col(x)}" title="${QN[i]} · ${x.n}"></div>`).join(""));
+atlas($("a1"),TEX,x=>rgb(x.c));
+atlas($("a2"),LIT,x=>rgb(g(x.v)));
+
+const S=[
+ {t:"색 그림과 밝기 그림, 두 장",b:"이미지가 두 장 있습니다. <b>Texture Atlas</b>는 색 4칸, <b>Light Atlas</b>는 밝기 4칸. 색과 빛을 한 장에 합치지 않고 따로 둡니다.",f:"atlas",cell:[1,5]},
+ {t:"UV1: 이 면은 색 그림의 어느 칸을 읽을까",b:"면마다 <b style='color:var(--uv1)'>UV1 좌표</b>가 있고, 그 좌표가 Texture Atlas 위의 한 점을 가리킵니다. 파란 선을 따라가 보세요. UV1 지도는 그 결과를 칠해 본 것입니다.",f:"uv1",cell:[1,5]},
+ {t:"UV2: 같은 면이 밝기 그림의 어느 칸을 읽을까",b:"같은 면에 <b style='color:var(--uv2)'>둘째 좌표 세트 UV2</b>가 따로 있고, 이건 Light Atlas를 가리킵니다. 광원(오른쪽 위)에 가까운 면일수록 밝은 칸을 가리키게 배치되어 있어요.",f:"uv2",cell:[0,6]},
+ {t:"합치기: 색 × 밝기",b:"셰이더가 두 값을 곱해 화면 색을 만듭니다. 회색(0.5)을 <b>원래 밝기</b>로 두는 약속이라 회색 ×1, 밝은 회색 ×1.5, 흰색 ×2. 그래서 회색 영역은 원래 색 그대로 보입니다.",f:"mix",cell:[1,4]},
+ {t:"직접 눌러 보기",b:"왼쪽 지도의 아무 면이나 가리키거나 눌러 보세요. 아틀라스의 칸을 누르면 거꾸로 그 칸을 읽는 면들이 점선으로 표시됩니다. 갈색과 검정 칸은 이 지도에서 읽는 면이 없어요.",f:"all",cell:null}
+];
+let si=0,sel=[1,5],rev=null;
+
+function go(i){si=Math.max(0,Math.min(S.length-1,i));const s=S[si];if(s.cell)sel=s.cell.slice();rev=null;render()}
+$("strip").innerHTML=S.map((s,i)=>`<button data-i="${i}">${i+1}. ${s.t.split(":")[0].replace(/,.*/,"")}</button>`).join("");
+$("strip").onclick=e=>{const b=e.target.closest("button");if(b)go(+b.dataset.i)};
+$("prev").onclick=()=>go(si-1);
+$("next").onclick=()=>go(si+1);
+
+function render(){
+  const s=S[si],[r,c]=sel,q1=U1[r][c],q2=U2[r][c],t=TEX[q1],l=LIT[q2];
+  $("snum").textContent=`${si+1} / ${S.length}`;$("stitle").textContent=s.t;$("sbody").innerHTML=s.b;
+  [...$("strip").children].forEach((b,i)=>b.toggleAttribute("aria-current",i===si)||(i===si&&b.setAttribute("aria-current","step")));
+  $("prev").disabled=si===0;$("next").disabled=si===S.length-1;
+  $("b1").classList.toggle("dim",s.f==="uv2");
+  $("b2").classList.toggle("dim",s.f==="uv1");
+  $("mix").classList.toggle("dim",s.f==="uv1"||s.f==="uv2"||s.f==="atlas");
+  for(const id of["model","m1","m2"])for(const d of $(id).children){
+    const rr=+d.dataset.r,cc=+d.dataset.c;
+    d.classList.toggle("sel",rr===r&&cc===c);
+    d.classList.toggle("hit",!!rev&&(rev.m===1?U1:U2)[rr][cc]===rev.q);
+  }
+  for(const [id,q] of[["a1",q1],["a2",q2]])for(const d of $(id).querySelectorAll(".q")){
+    d.classList.toggle("on",+d.dataset.q===q&&!rev);
+    d.classList.toggle("rev",!!rev&&rev.m===(id==="a1"?1:2)&&+d.dataset.q===rev.q);
+  }
+  const place=(pin,q)=>{const [u,v]=uvOf(q);pin.style.left=u*100+"%";pin.style.top=(1-v)*100+"%"};
+  place($("p1"),q1);place($("p2"),q2);
+  const [u1,v1]=uvOf(q1),[u2,v2]=uvOf(q2),f=fac(l.v);
+  $("s1").style.background=rgb(t.c);$("s2").style.background=rgb(g(l.v));
+  $("x1").style.background=rgb(t.c);$("xr").style.background=rgb(fin(r,c));
+  $("xf").textContent=`${l.n} → ×${f.toFixed(1)}`;
+  $("rmodel").innerHTML=rev?revText():`선택한 면: <b>${r+1}행 ${c+1}열</b> · 화면 색 = ${t.n} × ${l.n}`;
+  $("r1").innerHTML=`UV1 <span class="mono">(${u1}, ${v1})</span> → ${QN[q1]} 칸 = <b>${t.n}</b>`;
+  $("r2").innerHTML=`UV2 <span class="mono">(${u2}, ${v2})</span> → ${QN[q2]} 칸 = <b>${l.n} ${l.v}</b>`;
+  $("xn").textContent=f===1?"회색은 ×1이라 색이 그대로 보입니다.":f>1?`광원 쪽이라 ${f.toFixed(1)}배 밝아집니다.`:"빛이 닿지 않아 어두워집니다.";
+  requestAnimationFrame(draw);
+}
+function revText(){
+  const M=rev.m===1?U1:U2,list=rev.m===1?TEX:LIT;let n=0;
+  M.forEach(row=>row.forEach(x=>{if(x===rev.q)n++}));
+  return n?`<b>${list[rev.q].n}</b> 칸을 읽는 면: <b>${n}개</b> (점선)`:`<b>${list[rev.q].n}</b> 칸을 읽는 면은 이 지도에 없어요`;
+}
+
+/* coach lines */
+function box(el){const w=$("wid").getBoundingClientRect(),b=el.getBoundingClientRect();return{x:b.left-w.left,y:b.top-w.top,w:b.width,h:b.height,cx:b.left-w.left+b.width/2,cy:b.top-w.top+b.height/2}}
+function edge(b,tx,ty,pad){const dx=tx-b.cx,dy=ty-b.cy;if(!dx&&!dy)return[b.cx,b.cy];const s=Math.min(Math.abs((b.w/2+pad)/(dx||1e-9)),Math.abs((b.h/2+pad)/(dy||1e-9)));return[b.cx+dx*s,b.cy+dy*s]}
+function link(a,b,col,pa=2,pb=6){
+  const [x1,y1]=edge(a,b.cx,b.cy,pa),[x2,y2]=edge(b,a.cx,a.cy,pb),dx=x2-x1,dy=y2-y1,h=Math.abs(dx)>=Math.abs(dy);
+  const k=.45,c1=h?[x1+dx*k,y1]:[x1,y1+dy*k],c2=h?[x2-dx*k,y2]:[x2,y2-dy*k];
+  return `<path d="M${x1},${y1} C${c1} ${c2} ${x2},${y2}" stroke="${col==="o"?"#3f73d9":"#3faa55"}" marker-end="url(#ah-${col})"/>`;
+}
+function draw(){
+  const s=S[si],G=$("lines");
+  if(rev){G.innerHTML="";return}
+  const [r,c]=sel,cell=id=>box($(id).children[r*COLS+c]),m=cell("model");
+  let h="";
+  if(s.f!=="uv2"&&s.f!=="atlas"||s.f==="all")h+=link(m,cell("m1"),"o")+link(cell("m1"),box($("p1")),"o",2,4)+link(box($("p1")),box($("s1")),"o",4);
+  if(s.f!=="uv1"&&s.f!=="atlas"||s.f==="all")h+=link(m,cell("m2"),"s")+link(cell("m2"),box($("p2")),"s",2,4)+link(box($("p2")),box($("s2")),"s",4);
+  G.innerHTML=h;
+}
+new ResizeObserver(()=>requestAnimationFrame(draw)).observe($("wid"));
+
+/* pick a face: hover (mouse), tap, or arrow keys */
+function pickFrom(e){const d=e.target.closest(".c");if(!d)return;sel=[+d.dataset.r,+d.dataset.c];rev=null;if(si===0)si=S.length-1;render()}
+for(const id of["model","m1","m2"]){
+  $(id).addEventListener("pointerover",e=>{if(e.pointerType==="mouse")pickFrom(e)});
+  $(id).addEventListener("click",pickFrom);
+}
+$("model").addEventListener("keydown",e=>{
+  const d={ArrowUp:[-1,0],ArrowDown:[1,0],ArrowLeft:[0,-1],ArrowRight:[0,1]}[e.key];if(!d)return;e.preventDefault();
+  sel=[Math.max(0,Math.min(ROWS-1,sel[0]+d[0])),Math.max(0,Math.min(COLS-1,sel[1]+d[1]))];rev=null;render();
+});
+/* reverse: which faces read this atlas cell */
+for(const [id,m] of[["a1",1],["a2",2]]){
+  const A=$(id);
+  A.addEventListener("pointerover",e=>{const q=e.target.closest(".q");if(q&&e.pointerType==="mouse"){rev={m,q:+q.dataset.q};render()}});
+  A.addEventListener("pointerleave",e=>{if(e.pointerType==="mouse"&&rev){rev=null;render()}});
+  A.addEventListener("click",e=>{const q=e.target.closest(".q");if(!q)return;const n={m,q:+q.dataset.q};rev=rev&&rev.m===n.m&&rev.q===n.q?null:n;render()});
+}
+
+/* fullscreen: native API, or ask the embedding blog to stretch the iframe (iPhone) */
+const fsb=$("fs"),de=document.documentElement,inFrame=window.parent!==window;
+const nativeOK=!!(document.fullscreenEnabled||document.webkitFullscreenEnabled);
+let pseudo=false;
+const fsOn=()=>pseudo||!!(document.fullscreenElement||document.webkitFullscreenElement);
+if(nativeOK||inFrame)fsb.hidden=false;
+const tell=on=>{try{window.parent.postMessage({type:"bpants-fs",on},"*")}catch(e){}};
+const enterFs=()=>{
+  if(nativeOK){try{const p=(de.requestFullscreen||de.webkitRequestFullscreen).call(de);if(p&&p.catch)p.catch(()=>{if(inFrame){pseudo=true;tell(true);fsSync()}});return}catch(e){}}
+  if(inFrame){pseudo=true;tell(true);fsSync()}
+};
+const exitFs=()=>{if(pseudo){pseudo=false;tell(false);fsSync();return}try{(document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch(e){}};
+fsb.onclick=()=>fsOn()?exitFs():enterFs();
+const toast=$("toast");let tt=0;
+const fsSync=()=>{const on=fsOn();de.classList.toggle("pfs",on);
+  fsb.textContent=on?"✕ 닫기":"⛶ 전체화면";fsb.setAttribute("aria-label",on?"전체화면 끄기":"전체화면 켜기");
+  if(on&&touch){toast.hidden=false;clearTimeout(tt);tt=setTimeout(()=>toast.hidden=true,2600)}else toast.hidden=true;
+  requestAnimationFrame(draw)};
+document.addEventListener("fullscreenchange",fsSync);document.addEventListener("webkitfullscreenchange",fsSync);
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&pseudo){e.preventDefault();exitFs()}},true);
+const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+let p0=0;
+document.addEventListener("touchstart",e=>{p0=(fsOn()&&e.touches.length===2)?dist(e.touches):0},{passive:true});
+document.addEventListener("touchmove",e=>{if(!fsOn()||e.touches.length!==2)return;e.preventDefault();if(p0&&dist(e.touches)<p0*0.6){p0=0;exitFs()}},{passive:false});
+document.addEventListener("touchend",()=>{p0=0},{passive:true});
+document.addEventListener("gesturestart",e=>{if(fsOn())e.preventDefault()});
+if(inFrame){
+  const postH=()=>{if(pseudo)return;try{window.parent.postMessage({type:"bpants-height",h:Math.ceil(document.body.getBoundingClientRect().height)},"*")}catch(e){}};
+  new ResizeObserver(postH).observe(document.body);window.addEventListener("load",postH);
+}
+document.fonts&&document.fonts.ready.then(()=>requestAnimationFrame(draw));
+render();
+}
+</script>
+</body>
+</html>
