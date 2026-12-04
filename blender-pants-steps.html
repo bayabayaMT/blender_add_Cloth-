@@ -23,6 +23,12 @@ h1{font-size:clamp(26px,3.6vw,40px);line-height:1.1;letter-spacing:-.02em;margin
 .sub{color:var(--mut);font-size:14px;margin:4px 0 0;max-width:62ch}
 .sub a{color:var(--org)}
 .prog{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mut);white-space:nowrap}
+.fsb{min-height:36px;padding:0 12px;font-size:14px}
+:fullscreen body{overflow-y:auto}
+.pfs .fsb{position:fixed;top:max(10px,env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));z-index:20;background:#111;border-color:var(--org)}
+.pfs body{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+.toast{position:fixed;left:50%;top:40%;transform:translateX(-50%);z-index:21;background:#000d;color:#fff;border:1px solid var(--org);border-radius:12px;padding:12px 18px;font-size:15px;text-align:center;pointer-events:none}
+li.on kbd{cursor:pointer}
 .bar{width:160px;height:6px;background:var(--line);border-radius:3px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--org);transition:width .3s}
 main{display:grid;align-items:start;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px;padding-top:8px}
@@ -80,10 +86,11 @@ svg text{font-family:"Noto Sans KR",sans-serif}
 <body>
 <header class="band">
   <div>
+    <a href="./" style="font-size:14px;color:var(--mut);text-decoration:none">← 블렌더 공부 모음</a>
     <h1>블렌더 바지, 클로스로 한 번에</h1>
     <p class="sub">Blend Tweaks의 쇼츠 <a href="https://www.youtube.com/shorts/123-_4wwGTQ">“Noob vs Pro: 3D Pants”</a> 중 프로 방식(0:09~)을 단계별로 옮겼습니다. 뷰포트를 클릭한 뒤 표시된 키를 실제로 누르면 다음 동작으로 넘어갑니다.</p>
   </div>
-  <div class="prog"><span id="pt">0 / 0</span><div class="bar"><i id="pb"></i></div></div>
+  <div class="prog"><span id="pt">0 / 0</span><div class="bar"><i id="pb"></i></div><button id="fs" class="fsb" hidden aria-label="전체화면 켜기">⛶ 전체화면</button></div>
 </header>
 
 <main class="band">
@@ -108,6 +115,7 @@ svg text{font-family:"Noto Sans KR",sans-serif}
   </section>
 </main>
 
+<div class="toast" id="toast" hidden>두 손가락을 오므리면<br>전체화면이 닫혀요</div>
 <nav class="band" style="padding-top:0"><div class="strip" id="strip"></div></nav>
 
 <section class="band notes">
@@ -164,6 +172,8 @@ const S=[
   a:[{k:["click"],l:"우클릭 › Shade Smooth",x:430,y:360,ctx:2},{k:["Ctrl+2"],l:"Subdivision Surface 레벨 2",x:430,y:360}]}
 ];
 const $=id=>document.getElementById(id),sv=$("sv"),stage=$("stage");
+const touch=matchMedia("(pointer:coarse)").matches;
+if(touch)stage.querySelector(".kbhint").textContent="주황색 키캡이나 화살표 끝을 탭하면 넘어가요";
 let si=0,ai=0,ki=0;const done=new Set();
 let st={};try{st=JSON.parse(localStorage.getItem("bpants")||"{}")}catch(e){}
 if(Number.isInteger(st.si)&&S[st.si])si=st.si;
@@ -260,7 +270,7 @@ function draw(){
   const g=s.g==="sim"||s.g==="done"?"sim":s.g;
   sv.innerHTML=chrome(s,fin?{}:a)+`<g>${s.g==="top"?body(1):body(0)}${garment(g,s.m==="Edit Mode"||si<3)}</g>`+(fin?`<g><rect x="230" y="250" width="270" height="56" rx="10" fill="#111d" stroke="var(--grn)"/><text x="365" y="284" fill="var(--grn)" font-size="16" text-anchor="middle" font-weight="700">단계 완료! 다음 단계로</text></g>`:overlay(a)+arrow(a));
   sv.querySelectorAll(".hit").forEach(h=>h.remove());
-  if(!fin&&a.k[0]==="click"){const h=document.createElementNS("http://www.w3.org/2000/svg","circle");h.setAttribute("cx",a.x);h.setAttribute("cy",a.y);h.setAttribute("r",28);h.setAttribute("fill","transparent");h.setAttribute("class","hit");h.style.cursor="pointer";h.addEventListener("click",()=>hit(true));sv.appendChild(h)}
+  if(!fin&&a.k[0]==="click"){const h=document.createElementNS("http://www.w3.org/2000/svg","circle");h.setAttribute("cx",a.x);h.setAttribute("cy",a.y);h.setAttribute("r",touch?60:28);h.setAttribute("fill","transparent");h.setAttribute("class","hit");h.style.cursor="pointer";h.addEventListener("click",()=>hit(true));sv.appendChild(h)}
 }
 function render(){
   const s=S[si];
@@ -300,12 +310,51 @@ stage.addEventListener("keydown",e=>{
   e.preventDefault();
   if(c===want||c===alt)hit(true);else hit(false,c);
 });
-$("acts").addEventListener("click",e=>{const li=e.target.closest("li");if(!li)return;ai=+li.dataset.i;ki=0;render();stage.focus()});
+$("acts").addEventListener("click",e=>{const li=e.target.closest("li");if(!li)return;const i=+li.dataset.i;
+  if(i===ai&&e.target.closest("kbd")){hit(true);return}  /* tap the lit keycap = press it (touch devices) */
+  ai=i;ki=0;render();if(!touch)stage.focus()});
 $("strip").addEventListener("click",e=>{const b=e.target.closest("button");if(b)go(+b.dataset.i)});
 $("prev").onclick=()=>go(si-1);
 $("next").onclick=()=>{done.add(si);go(si+1)};
 $("skip").onclick=()=>{const s=S[si];if(ai<s.a.length){ai++;ki=0;if(ai>=s.a.length)done.add(si);render()}};
 render();
+/* fullscreen: native API where it exists; on iPhone (no API) the embedding blog
+   stretches the iframe over the screen when asked via postMessage ("pseudo" mode) */
+const fsb=$("fs"),de=document.documentElement,inFrame=window.parent!==window;
+const nativeOK=!!(document.fullscreenEnabled||document.webkitFullscreenEnabled);
+let pseudo=false;
+const fsOn=()=>pseudo||!!(document.fullscreenElement||document.webkitFullscreenElement);
+if(nativeOK||inFrame)fsb.hidden=false;
+const tell=on=>{try{window.parent.postMessage({type:"bpants-fs",on},"*")}catch(e){}};
+const enterFs=()=>{
+  if(nativeOK){try{const p=(de.requestFullscreen||de.webkitRequestFullscreen).call(de);if(p&&p.catch)p.catch(()=>{if(inFrame){pseudo=true;tell(true);fsSync()}});return}catch(e){}}
+  if(inFrame){pseudo=true;tell(true);fsSync()}
+};
+const exitFs=()=>{
+  if(pseudo){pseudo=false;tell(false);fsSync();return}
+  try{(document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch(e){}
+};
+fsb.onclick=()=>fsOn()?exitFs():enterFs();
+const toast=$("toast");let tt=0;
+const fsSync=()=>{const on=fsOn();de.classList.toggle("pfs",on);
+  fsb.textContent=on?"✕ 닫기":"⛶ 전체화면";fsb.setAttribute("aria-label",on?"전체화면 끄기":"전체화면 켜기");
+  if(on){if(!touch)stage.focus();if(touch){toast.hidden=false;clearTimeout(tt);tt=setTimeout(()=>toast.hidden=true,2600)}}else toast.hidden=true};
+document.addEventListener("fullscreenchange",fsSync);document.addEventListener("webkitfullscreenchange",fsSync);
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&pseudo){e.preventDefault();exitFs()}},true);
+/* two-finger pinch-in closes fullscreen; page zoom is blocked while fullscreen */
+const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+let p0=0;
+document.addEventListener("touchstart",e=>{p0=(fsOn()&&e.touches.length===2)?dist(e.touches):0},{passive:true});
+document.addEventListener("touchmove",e=>{if(!fsOn()||e.touches.length!==2)return;e.preventDefault();
+  if(p0&&dist(e.touches)<p0*0.6){p0=0;exitFs()}},{passive:false});
+document.addEventListener("touchend",()=>{p0=0},{passive:true});
+document.addEventListener("gesturestart",e=>{if(fsOn())e.preventDefault()});
+/* report content height to the embedding page so the iframe can size itself */
+if(window.parent!==window){
+  const postH=()=>{if(pseudo)return;try{window.parent.postMessage({type:"bpants-height",h:Math.ceil(document.body.getBoundingClientRect().height)},"*")}catch(e){}};
+  const hro=new ResizeObserver(postH);hro.observe(document.body);
+  window.addEventListener("load",postH);
+}
 }
 </script>
 </body>

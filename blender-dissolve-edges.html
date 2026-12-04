@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>대각선만 지우기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning, a tutor sitting next to you (same family as the pants lesson)
+   IDEA the Blender window itself: a dark viewport with a coach drawing arrows on it
+   PICTURE a mock Blender edit-mode screen; arrows show where the key acts or which menu path to open
+   COLOUR Blender charcoal ground, Blender orange accent, selection blue for "done"
+   TYPE Noto Sans KR + JetBrains Mono keycaps
+   LAYOUT laptop: viewport left, coach right; phone: title, viewport, coach, step strip */
+:root{color-scheme:dark;--bg:#1d1d1d;--panel:#2b2b2b;--panel2:#303030;--line:#3d3d3d;--ink:#e6e6e6;--mut:#a3a3a3;--org:#ff8a1f;--orgd:#c86400;--blu:#4f9cff;--grn:#6bd28f}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(18px,3vw,36px) max(4vw,16px)}
+header.band{padding-bottom:8px;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between}
+.back{font-size:14px;color:var(--mut);text-decoration:none}
+.back:hover{color:var(--org)}
+h1{font-size:clamp(26px,3.6vw,40px);line-height:1.1;letter-spacing:-.02em;margin:2px 0 0;text-wrap:balance}
+.sub{color:var(--mut);font-size:14px;margin:4px 0 0;max-width:62ch}
+.lvl{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;background:#1f3a2a;color:var(--grn);margin-right:6px;vertical-align:3px}
+.prog{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mut);white-space:nowrap}
+.fsb{min-height:36px;padding:0 12px;font-size:14px}
+:fullscreen body{overflow-y:auto}
+.pfs .fsb{position:fixed;top:max(10px,env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));z-index:20;background:#111;border-color:var(--org)}
+.pfs body{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+.toast{position:fixed;left:50%;top:40%;transform:translateX(-50%);z-index:21;background:#000d;color:#fff;border:1px solid var(--org);border-radius:12px;padding:12px 18px;font-size:15px;text-align:center;pointer-events:none}
+.bar{width:160px;height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--org);transition:width .3s}
+main{display:grid;align-items:start;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px;padding-top:8px}
+.stage{background:#161616;border:1px solid var(--line);border-radius:10px;overflow:hidden;outline:none;position:relative}
+.stage:focus-visible{box-shadow:0 0 0 2px var(--org)}
+.stage svg{display:block;width:100%;height:auto}
+.kbhint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:#000c;border:1px solid var(--org);color:#fff;font-size:13px;padding:6px 12px;border-radius:20px;pointer-events:none;white-space:nowrap;transition:opacity .2s}
+.stage:focus .kbhint{opacity:0}
+.coach{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.num{font:700 13px "JetBrains Mono",monospace;color:var(--org)}
+.coach h2{font-size:22px;line-height:1.2;margin:2px 0 0;letter-spacing:-.01em}
+.why{color:var(--mut);font-size:15px;margin:0}
+.route{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.route button{border:0;border-radius:0;min-height:40px;background:#262626;font-size:14px}
+.route button[aria-pressed=true]{background:var(--org);color:#1a1000;font-weight:700}
+.path{font-size:13px;color:var(--mut);background:#232323;border-radius:8px;padding:8px 10px}
+.path b{color:var(--ink);font-weight:500}
+ol.acts{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+ol.acts li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;padding:10px;border-radius:8px;background:var(--panel2);border:1px solid transparent;cursor:pointer;transition:background .15s}
+ol.acts li.on{border-color:var(--org);background:#3a2f24}
+ol.acts li.ok{opacity:.6}
+ol.acts li.ok .lab{text-decoration:line-through;text-decoration-color:#fff6}
+li.on kbd{cursor:pointer}
+.keys{display:flex;flex-wrap:wrap;gap:4px}
+kbd{font:700 14px "JetBrains Mono",monospace;min-width:34px;height:34px;padding:0 8px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;background:#454545;color:#fff;border:1px solid #5a5a5a;border-bottom-width:3px;white-space:nowrap}
+li.on kbd{background:var(--org);border-color:var(--orgd);color:#1a1000}
+li.ok kbd{background:#2c4a6e;border-color:#3d6596}
+kbd.mouse{background:#3b3b3b;font-family:"Noto Sans KR",sans-serif;font-size:12px;font-weight:500}
+.lab{font-size:15px;line-height:1.35}
+.lab small{display:block;color:var(--mut);font-size:13px}
+table.cmp{width:100%;border-collapse:collapse;font-size:14px}
+table.cmp th,table.cmp td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+table.cmp th{color:var(--mut);font-weight:500}
+table.cmp td b{color:#ffb366}
+.nav{display:flex;gap:8px;margin-top:auto;flex-wrap:wrap}
+button{font:500 15px "Noto Sans KR",sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:#3a3a3a;color:var(--ink);cursor:pointer}
+button:hover{background:#444}
+button:focus-visible{outline:2px solid var(--org);outline-offset:2px}
+button.pri{background:var(--org);border-color:var(--orgd);color:#1a1000;font-weight:700}
+button.pri:hover{background:#ff9b40}
+.feedback{font-size:14px;min-height:22px;color:var(--grn)}
+.feedback.bad{color:#ff7a7a}
+.strip{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 10px}
+.strip button{flex:none;scroll-snap-align:start;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:0;width:150px;min-height:62px;text-align:left;padding:8px 12px;font-size:14px;line-height:1.3}
+.strip button b{font:700 12px "JetBrains Mono",monospace;color:var(--mut)}
+.strip button.cur{border-color:var(--org);background:#3a2f24}
+.strip button.cur b{color:var(--org)}
+.strip button.done b::after{content:" ✓";color:var(--grn)}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;color:var(--mut);font-size:14px;padding-top:0}
+.notes h3{color:var(--ink);font-size:16px;margin:0 0 4px}
+.notes p{margin:0}
+svg text{font-family:"Noto Sans KR",sans-serif}
+.pulse{animation:pl 1.2s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes pl{0%{transform:scale(.6);opacity:1}100%{transform:scale(1.8);opacity:0}}
+.dash{stroke-dasharray:7 6;animation:da 1s linear infinite}
+@keyframes da{to{stroke-dashoffset:-26}}
+@media(prefers-reduced-motion:reduce){.pulse,.dash{animation:none}}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.bar{width:90px}.coach{padding:14px}.kbhint{font-size:12px}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div>
+    <a class="back" href="./">← 블렌더 공부 모음</a>
+    <h1><span class="lvl">기초</span>대각선만 지우기, Dissolve Edges</h1>
+    <p class="sub">Delete로 선을 지우면 면까지 사라질 때, 면은 남기고 대각선만 없애는 방법입니다. 위의 <b>단축키로 / 메뉴로</b>를 바꾸면 같은 작업을 화면 어디에서 찾는지도 보여 줍니다.</p>
+  </div>
+  <div class="prog"><span id="pt">0 / 0</span><div class="bar"><i id="pb"></i></div><button id="fs" class="fsb" hidden aria-label="전체화면 켜기">⛶ 전체화면</button></div>
+</header>
+
+<main class="band">
+  <div class="stage" id="stage" tabindex="0" aria-label="블렌더 화면 미리보기. 포커스 후 단축키 입력">
+    <svg id="sv" viewBox="0 0 900 560" role="img"></svg>
+    <div class="kbhint">여기를 클릭하면 키보드로 따라 할 수 있어요</div>
+  </div>
+  <section class="coach" aria-live="polite">
+    <div class="route" role="group" aria-label="따라 할 방법">
+      <button id="rk" aria-pressed="true">단축키로</button>
+      <button id="rm" aria-pressed="false">메뉴로 (화면 경로)</button>
+    </div>
+    <div>
+      <div class="num" id="snum"></div>
+      <h2 id="stitle"></h2>
+    </div>
+    <p class="why" id="swhy"></p>
+    <div id="sextra"></div>
+    <ol class="acts" id="acts"></ol>
+    <div class="path" id="spath"></div>
+    <div class="feedback" id="fb"></div>
+    <div class="nav">
+      <button id="prev">이전 단계</button>
+      <button id="skip">이 동작 건너뛰기</button>
+      <button class="pri" id="next">다음 단계</button>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast" hidden>두 손가락을 오므리면<br>전체화면이 닫혀요</div>
+<nav class="band" style="padding-top:0"><div class="strip" id="strip"></div></nav>
+
+<section class="band notes">
+  <div><h3>X와 Delete는 같은 메뉴</h3><p>편집 모드에서 X나 Delete 키는 둘 다 마우스 위치에 Delete 메뉴를 띄웁니다. 메뉴 막대의 Mesh › Delete와 같은 목록입니다.</p></div>
+  <div><h3>더 빠른 길: Ctrl+X</h3><p>Ctrl+X는 지금 선택 모드에 맞춰 바로 녹입니다. 선 선택 모드라면 메뉴 없이 Dissolve Edges와 같은 결과입니다.</p></div>
+  <div><h3>Alt+J가 안 먹힐 때</h3><p>면이 선택되어 있어야 합니다. A로 전체 선택한 뒤 누르고, 바뀌지 않으면 왼쪽 아래 패널에서 Max Angle 값을 올려 보세요.</p></div>
+</section>
+
+<script>
+{
+/* route: k = shortcut, m = menu path. r = mesh state after the action finishes */
+const S=[
+ {ti:"편집 모드, 선 선택 모드로",g:"tri",why:"선을 다루려면 편집 모드에서 선(Edge) 선택 모드여야 합니다.",
+  path:"화면 경로: 왼쪽 위 모드 메뉴 › Edit Mode · 헤더의 가운데 선 아이콘",
+  k:[{k:["Tab"],l:"편집 모드",s:"마우스는 뷰포트 위에",x:110,y:41},
+     {k:["2"],l:"선 선택 모드",s:"키보드 위쪽 숫자 2",x:596,y:41}],
+  m:[{k:["click"],l:"모드 메뉴 열기",s:"왼쪽 위 Object Mode ▾",x:110,y:41},
+     {k:["click"],l:"Edit Mode 클릭",x:110,y:94,menu:"mode"},
+     {k:["click"],l:"선 선택 아이콘 클릭",s:"점·선·면 아이콘 중 가운데",x:596,y:41}]},
+ {ti:"지울 대각선 선택",g:"tri",why:"지우고 싶은 대각선을 클릭해 선택합니다. 여러 개라면 Shift를 누른 채 이어서 클릭합니다.",
+  path:"화면 경로: 뷰포트에서 선 위를 직접 클릭 (주황색으로 바뀌면 선택된 것)",
+  k:[{k:["click"],l:"대각선 클릭",s:"여러 개면 Shift+클릭",x:312,y:280,r:"sel"}],
+  m:[{k:["click"],l:"대각선 클릭",s:"여러 개면 Shift+클릭",x:312,y:280,r:"sel"}]},
+ {ti:"Dissolve Edges로 선만 녹이기",g:"sel",why:"면을 유지한 채 선택한 대각선만 지웁니다. 양옆의 삼각형 두 개가 사각형 하나로 합쳐집니다.",
+  path:"화면 경로: 헤더 Mesh › Delete › Dissolve Edges",
+  k:[{k:["X"],l:"Delete 메뉴 열기",s:"Delete 키도 같은 메뉴",x:440,y:280},
+     {k:["click"],l:"Dissolve Edges 클릭",s:"Edges가 아니라 그 아래쪽",x:560,y:346,menu:"del",r:"quad"}],
+  m:[{k:["click"],l:"Mesh 메뉴 열기",x:324,y:41},
+     {k:["click"],l:"Delete 위에 올리기",x:390,y:290,menu:"mesh"},
+     {k:["click"],l:"Dissolve Edges 클릭",x:556,y:432,menu:"meshdel",r:"quad"}]},
+ {ti:"비교: 그냥 Edges로 지우면?",g:"quad",cmp:1,why:"같은 메뉴의 Edges(일반 삭제)는 선과 함께 그 선에 붙은 양쪽 면까지 지워 구멍이 납니다. 직접 확인하고 되돌려 봅니다.",
+  path:"화면 경로: 되돌리기는 맨 위 Edit › Undo · 삭제는 Mesh › Delete › Edges",
+  k:[{k:["Ctrl+Z"],l:"되돌려서 대각선 다시 선택",x:100,y:20,r:"sel"},
+     {k:["X"],l:"Delete 메뉴",x:440,y:280},
+     {k:["click"],l:"Edges 클릭",s:"구멍이 뚫리는 것 확인",x:540,y:226,menu:"del",r:"hole"},
+     {k:["Ctrl+Z"],l:"다시 되돌리기",x:100,y:20,r:"sel"}],
+  m:[{k:["click"],l:"Edit › Undo",s:"맨 위 메뉴 막대",x:98,y:20,r:"sel"},
+     {k:["click"],l:"Mesh › Delete",x:390,y:290,menu:"mesh"},
+     {k:["click"],l:"Edges 클릭",s:"구멍이 뚫리는 것 확인",x:540,y:312,menu:"meshdel",r:"hole"},
+     {k:["click"],l:"Edit › Undo",x:98,y:20,r:"sel"}]},
+ {ti:"전체 대각선을 한 번에: Tris to Quads",g:"alltri",why:"메쉬 전체가 삼각형으로 쪼개져 있다면 하나씩 지울 필요 없이 사각형으로 한 번에 되돌립니다.",
+  path:"화면 경로: 헤더 Select › All · Face › Triangles to Quads",
+  k:[{k:["A"],l:"전체 선택",x:360,y:280,r:"allsel"},
+     {k:["Alt+J"],l:"Tris to Quads",s:"삼각형 → 사각형",x:360,y:280,r:"allquad"}],
+  m:[{k:["click"],l:"Select 메뉴",x:228,y:41},
+     {k:["click"],l:"All 클릭",x:270,y:70,menu:"select",r:"allsel"},
+     {k:["click"],l:"Face 메뉴",x:468,y:41},
+     {k:["click"],l:"Triangles to Quads 클릭",x:540,y:150,menu:"face",r:"allquad"}]}
+];
+const $=id=>document.getElementById(id),sv=$("sv"),stage=$("stage");
+const touch=matchMedia("(pointer:coarse)").matches;
+if(touch)stage.querySelector(".kbhint").textContent="주황색 키캡이나 화살표 끝을 탭하면 넘어가요";
+let si=0,ai=0,ki=0,R="k";const done=new Set();
+let st={};try{st=JSON.parse(localStorage.getItem("bdissolve")||"{}")}catch(e){}
+if(Number.isInteger(st.si)&&S[st.si])si=st.si;if(st.R==="m")R="m";
+const save=()=>{try{localStorage.setItem("bdissolve",JSON.stringify({si,R}))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const acts=s=>s[R];
+const total=()=>S.reduce((n,s)=>n+acts(s).length,0);
+const kd=k=>k==="click"?"<kbd class=mouse>클릭</kbd>":k.split("+").map(p=>`<kbd>${esc(p)}</kbd>`).join("");
+
+/* ---------- mesh ---------- */
+const X0=170,Y0=130,CW=95,RH=100,C=4,Rw=3;
+function mesh(state){
+  let f="",e="",v="";
+  const hole=state==="hole",allT=state==="alltri"||state==="allsel",allS=state==="allsel"||state==="allquad";
+  for(let r=0;r<Rw;r++)for(let c=0;c<C;c++){
+    const x=X0+c*CW,y=Y0+r*RH;
+    if(hole&&r===1&&c===1)continue;
+    f+=`<rect x="${x}" y="${y}" width="${CW}" height="${RH}" fill="${allS?"#c08a52":"#7d7d7d"}" fill-opacity="${allS?.55:1}"/>`;
+  }
+  const L=(x1,y1,x2,y2,col,w)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${w}"/>`;
+  const ec=allS?"#ffb366":"#1a1a1a";
+  for(let c=0;c<=C;c++)e+=L(X0+c*CW,Y0,X0+c*CW,Y0+Rw*RH,ec,1.5);
+  for(let r=0;r<=Rw;r++)e+=L(X0,Y0+r*RH,X0+C*CW,Y0+r*RH,ec,1.5);
+  if(allT){for(let r=0;r<Rw;r++)for(let c=0;c<C;c++)e+=L(X0+(c+1)*CW,Y0+r*RH,X0+c*CW,Y0+(r+1)*RH,ec,1.5)}
+  else if(state==="tri")e+=L(X0+2*CW,Y0+RH,X0+CW,Y0+2*RH,"#1a1a1a",1.5);
+  else if(state==="sel")e+=L(X0+2*CW,Y0+RH,X0+CW,Y0+2*RH,"#ff8a1f",4);
+  if(hole)e+=`<rect x="${X0+CW}" y="${Y0+RH}" width="${CW}" height="${RH}" fill="none" stroke="#ff7a7a" stroke-width="2" stroke-dasharray="6 4"/><text x="${X0+1.5*CW}" y="${Y0+1.5*RH+5}" fill="#ff9a9a" font-size="13" text-anchor="middle">구멍</text>`;
+  if(state==="quad")e+=`<rect x="${X0+CW+3}" y="${Y0+RH+3}" width="${CW-6}" height="${RH-6}" fill="none" stroke="#6bd28f" stroke-width="2" stroke-dasharray="6 4"/><text x="${X0+1.5*CW}" y="${Y0+1.5*RH+5}" fill="#9be8b5" font-size="13" text-anchor="middle">사각형 1개</text>`;
+  for(let r=0;r<=Rw;r++)for(let c=0;c<=C;c++)v+=`<circle cx="${X0+c*CW}" cy="${Y0+r*RH}" r="3" fill="${allS?"#ffb366":"#111"}"/>`;
+  return f+e+v;
+}
+
+/* ---------- blender chrome (edit mode header) ---------- */
+const HM=["View","Select","Add","Mesh","Vertex","Edge","Face","UV"],HX=i=>180+i*48;
+function chrome(mode){
+  const top=["File","Edit","Render","Window","Help"].map((m,i)=>`<text x="${36+i*50}" y="20" fill="#cfcfcf" font-size="12">${m}</text>`).join("");
+  const hm=mode==="Edit Mode"?HM.map((m,i)=>`<text x="${HX(i)}" y="45" fill="#ddd" font-size="12">${m}</text>`).join(""):["View","Select","Add","Object"].map((m,i)=>`<text x="${HX(i)}" y="45" fill="#ddd" font-size="12">${m}</text>`).join("");
+  const edgeOn=mode==="Edit Mode"&&(si>0||ai>1||(R==="m"&&ai>2));
+  const sm=[0,1,2].map(i=>`<rect x="${570+i*26}" y="32" width="22" height="18" rx="3" fill="${i===1&&edgeOn?"#4772b3":i===0&&mode==="Edit Mode"&&!edgeOn?"#4772b3":"#555"}"/>`).join("")+
+    `<circle cx="581" cy="41" r="2.5" fill="#ddd"/><line x1="601" y1="46" x2="611" y2="36" stroke="#ddd" stroke-width="2"/><rect x="627" y="36" width="10" height="10" fill="#ddd"/>`;
+  const tools=Array.from({length:9},(_,i)=>`<rect x="10" y="${84+i*36}" width="26" height="26" rx="5" fill="${i===0?"#4772b3":"#3a3a3a"}"/>`).join("");
+  return `<rect width="900" height="560" fill="#2a2a2a"/><rect width="900" height="28" fill="#1f1f1f"/>${top}
+  <rect x="0" y="28" width="680" height="26" fill="#303030"/>
+  <rect x="56" y="31" width="108" height="20" rx="4" fill="#474747"/><text x="64" y="45" fill="#eee" font-size="12">${mode} ▾</text>${hm}${sm}
+  <rect x="46" y="54" width="634" height="452" fill="#3d3d3d"/>
+  <g stroke="#454545">${Array.from({length:16},(_,i)=>`<line x1="${46+i*40}" y1="54" x2="${46+i*40}" y2="506"/>`).join("")}${Array.from({length:12},(_,i)=>`<line x1="46" y1="${54+i*40}" x2="680" y2="${54+i*40}"/>`).join("")}</g>
+  <rect x="0" y="54" width="46" height="452" fill="#2b2b2b"/>${tools}
+  <text x="58" y="74" fill="#ddd" font-size="12">User Perspective</text><text x="58" y="90" fill="#bbb" font-size="11">(1) Plane</text>
+  <g transform="translate(640 96)"><circle r="26" fill="#00000030"/><line x1="0" y1="0" x2="20" y2="7" stroke="#e05555" stroke-width="3"/><line x1="0" y1="0" x2="-12" y2="12" stroke="#6bbf4f" stroke-width="3"/><line x1="0" y1="0" x2="0" y2="-21" stroke="#4f8ae0" stroke-width="3"/></g>
+  <rect x="680" y="28" width="220" height="478" fill="#2b2b2b"/>
+  <text x="694" y="50" fill="#bbb" font-size="12">Scene Collection</text><rect x="690" y="60" width="200" height="22" rx="3" fill="#3a4a63"/><text x="700" y="76" fill="#eee" font-size="12">▽ Plane</text>
+  <rect x="0" y="506" width="900" height="54" fill="#262626"/>
+  <text x="20" y="538" fill="#999" font-size="12">${mode==="Edit Mode"?"Verts · Edges · Faces 선택 모드: 1 · 2 · 3":"Tab: 편집 모드로"}</text>`;
+}
+function dd(x,y,w,items,hi,title){
+  const h=(title?22:6)+items.length*20+6;
+  return `<g><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="#1e1e1e" stroke="#555"/>${title?`<text x="${x+10}" y="${y+16}" fill="#999" font-size="11">${title}</text>`:""}${items.map((t,i)=>{const yy=y+(title?22:6)+i*20;return t==="-"?`<line x1="${x+8}" y1="${yy+10}" x2="${x+w-8}" y2="${yy+10}" stroke="#444"/>`:`<rect x="${x+4}" y="${yy}" width="${w-8}" height="19" rx="3" fill="${i===hi?"#4772b3":"transparent"}"/><text x="${x+12}" y="${yy+14}" fill="#eee" font-size="12">${t}</text>`}).join("")}</g>`;
+}
+const DEL=["Vertices","Edges","Faces","Only Edges & Faces","Only Faces","-","Dissolve Vertices","Dissolve Edges","Dissolve Faces","Limited Dissolve"];
+function overlay(a){
+  if(!a.menu)return "";
+  if(a.menu==="del")return dd(470,174,180,DEL,-1,"Delete");
+  if(a.menu==="mode")return dd(56,54,130,["Object Mode","Edit Mode","Sculpt Mode","Vertex Paint"],-1);
+  if(a.menu==="mesh"||a.menu==="meshdel"){
+    const M=["Transform ▸","Mirror ▸","Snap ▸","Duplicate","Extrude ▸","Merge ▸","Split ▸","Separate ▸","-","Shading ▸","Clean Up ▸","Delete ▸"];
+    return dd(318,54,150,M,a.menu==="meshdel"?11:-1)+(a.menu==="meshdel"?dd(470,276,170,DEL,-1):"");
+  }
+  if(a.menu==="select")return dd(222,54,130,["All","None","Invert","Box Select","Circle Select","Select Linked ▸"],-1);
+  if(a.menu==="face")return dd(462,54,170,["Extrude Faces","Inset Faces","Poke Faces","Triangulate Faces","Triangles to Quads","Solidify Faces"],-1);
+  return "";
+}
+function arrow(a){
+  const x=a.x,y=a.y,left=x>450,cx=left?x-230:x+60,cy=Math.min(Math.max(y+(y<200?110:-110),70),440);
+  const bw=210,bx=a.menu?(x>300?60:300):Math.min(Math.max(cx,52),676-bw),by=a.menu?452:cy;
+  const sx=a.menu?(x>300?bx+bw:bx):bx+(left?bw:0),sy=by+20,mx=(sx+x)/2,my=a.menu?Math.max(sy,y)+10:Math.min(sy,y)-40;
+  const ang=Math.atan2(y-my,x-mx),ex=x-Math.cos(ang)*16,ey=y-Math.sin(ang)*16;
+  const keytxt=a.k.join(" ").replace("click","클릭");
+  return `<g><circle cx="${x}" cy="${y}" r="16" fill="none" stroke="var(--org)" stroke-width="3" class="pulse"/><circle cx="${x}" cy="${y}" r="6" fill="var(--org)"/>
+  <path d="M${sx} ${sy}Q${mx} ${my} ${ex} ${ey}" fill="none" stroke="var(--org)" stroke-width="3" class="dash"/>
+  <path d="M0 0l-12-6v12z" fill="var(--org)" transform="translate(${ex} ${ey}) rotate(${ang*180/Math.PI})"/>
+  <rect x="${bx}" y="${by}" width="${bw}" height="40" rx="8" fill="#111" stroke="var(--org)" stroke-width="2"/>
+  <text x="${bx+12}" y="${by+25}" fill="#ffb366" font-size="14" font-weight="700" font-family="JetBrains Mono,monospace">${esc(keytxt)}</text>
+  <text x="${bx+bw-10}" y="${by+25}" fill="#eee" font-size="12" text-anchor="end">${esc(a.l.length>16?a.l.slice(0,16)+"…":a.l)}</text></g>`;
+}
+function stateNow(){const s=S[si],A=acts(s);let g=s.g;for(let i=0;i<Math.min(ai,A.length);i++)if(A[i].r)g=A[i].r;return g}
+function draw(){
+  const s=S[si],A=acts(s),fin=ai>=A.length,a=A[Math.min(ai,A.length-1)];
+  const mode=si===0&&(R==="k"?ai<1:ai<2)?"Object Mode":"Edit Mode";
+  sv.innerHTML=chrome(mode)+`<g>${mesh(stateNow())}</g>`+(fin?`<g><rect x="230" y="460" width="270" height="40" rx="10" fill="#111d" stroke="var(--grn)"/><text x="365" y="486" fill="var(--grn)" font-size="15" text-anchor="middle" font-weight="700">단계 완료! 다음 단계로</text></g>`:overlay(a)+arrow(a));
+  if(!fin&&a.k[0]==="click"){const h=document.createElementNS("http://www.w3.org/2000/svg","circle");h.setAttribute("cx",a.x);h.setAttribute("cy",a.y);h.setAttribute("r",touch?60:28);h.setAttribute("fill","transparent");h.style.cursor="pointer";h.addEventListener("click",()=>hit(true));sv.appendChild(h)}
+}
+function render(){
+  const s=S[si],A=acts(s);
+  $("rk").setAttribute("aria-pressed",R==="k");$("rm").setAttribute("aria-pressed",R==="m");
+  $("snum").textContent=`STEP ${si+1} / ${S.length}`;
+  $("stitle").textContent=s.ti;$("swhy").textContent=s.why;
+  $("sextra").innerHTML=s.cmp?`<table class="cmp"><thead><tr><th>메뉴 선택</th><th>작동 결과</th></tr></thead><tbody><tr><td>Edges (일반 삭제)</td><td>선과 함께 그 선에 기대던 <b>양쪽 면도 지워져 구멍</b></td></tr><tr><td>Dissolve Edges (선 녹이기)</td><td>선만 지우고 <b>양쪽 면을 하나로 합쳐 면 유지</b></td></tr></tbody></table>`:"";
+  $("acts").innerHTML=A.map((a,i)=>`<li class="${i<ai?"ok":i===ai?"on":""}" data-i="${i}"><div class="keys">${a.k.map(kd).join("")}</div><div class="lab">${esc(a.l)}${a.s?`<small>${esc(a.s)}</small>`:""}</div></li>`).join("");
+  $("spath").innerHTML=R==="k"?`<b>메뉴로 찾으면</b> · ${esc(s.path.replace("화면 경로: ",""))}`:`<b>단축키로는</b> · ${esc(s.k.map(a=>a.k.join(" ").replace("click","클릭")).join(" → "))}`;
+  $("strip").innerHTML=S.map((x,i)=>`<button class="${i===si?"cur":""} ${done.has(i)?"done":""}" data-i="${i}"><b>${i+1}</b>${esc(x.ti)}</button>`).join("");
+  const n=S.slice(0,si).reduce((m,x)=>m+acts(x).length,0)+Math.min(ai,A.length),T=total();
+  $("pt").textContent=`${n} / ${T} 동작`;$("pb").style.width=(n/T*100)+"%";
+  $("next").textContent=si===S.length-1?"처음부터":"다음 단계";
+  draw();save();
+}
+function go(i){si=(i+S.length)%S.length;ai=0;ki=0;$("fb").textContent="";render()}
+function hit(ok,name){
+  const A=acts(S[si]),a=A[ai];if(!a)return;
+  if(ok){ki++;if(ki>=a.k.length||a.k[0]==="click"){ai++;ki=0;$("fb").className="feedback";$("fb").textContent=ai>=A.length?"좋아요! 이 단계 끝.":"좋아요 ✓ "+(A[ai]?.l||"");if(ai>=A.length)done.add(si)}else{$("fb").className="feedback";$("fb").textContent=`좋아요, 이어서 ${a.k[ki]}`}render()}
+  else{$("fb").className="feedback bad";$("fb").textContent=`${name} 대신 ${a.k[ki].replace("click","표시된 곳 클릭")}을(를) 눌러 보세요`}
+}
+function combo(e){
+  let k;
+  if(/^Numpad\d$/.test(e.code))k="Num"+e.code.slice(6);
+  else if(/^Key[A-Z]$/.test(e.code))k=e.code.slice(3);
+  else if(/^Digit\d$/.test(e.code))k=e.code.slice(5);
+  else if(e.key===" ")k="Space";else k=e.key;
+  if(["Shift","Control","Alt","Meta"].includes(k))return null;
+  return (e.ctrlKey?"Ctrl+":"")+(e.altKey?"Alt+":"")+(e.shiftKey&&k.length===1?"Shift+":"")+k;
+}
+stage.addEventListener("keydown",e=>{
+  const c=combo(e);if(!c||(c==="Escape"&&pseudo))return;
+  const a=acts(S[si])[ai];
+  if(!a){if(c==="Enter"||c==="ArrowRight"){e.preventDefault();go(si+1)}return}
+  if(a.k[0]==="click"){if(c==="ArrowRight"){e.preventDefault();go(si+1)}else if(c==="ArrowLeft"){e.preventDefault();go(si-1)}return}
+  const want=a.k[ki];e.preventDefault();
+  if(c===want||(want==="X"&&c==="Delete"))hit(true);else hit(false,c);
+});
+$("acts").addEventListener("click",e=>{const li=e.target.closest("li");if(!li)return;const i=+li.dataset.i;
+  if(i===ai&&e.target.closest("kbd")){hit(true);return}
+  ai=i;ki=0;render();if(!touch)stage.focus()});
+$("strip").addEventListener("click",e=>{const b=e.target.closest("button");if(b)go(+b.dataset.i)});
+$("rk").onclick=()=>{if(R!=="k"){R="k";ai=0;ki=0;render()}};
+$("rm").onclick=()=>{if(R!=="m"){R="m";ai=0;ki=0;render()}};
+$("prev").onclick=()=>go(si-1);
+$("next").onclick=()=>{done.add(si);go(si+1)};
+$("skip").onclick=()=>{const A=acts(S[si]);if(ai<A.length){ai++;ki=0;if(ai>=A.length)done.add(si);render()}};
+/* fullscreen: native API, or ask the embedding blog to stretch the iframe (iPhone) */
+const fsb=$("fs"),de=document.documentElement,inFrame=window.parent!==window;
+const nativeOK=!!(document.fullscreenEnabled||document.webkitFullscreenEnabled);
+let pseudo=false;
+const fsOn=()=>pseudo||!!(document.fullscreenElement||document.webkitFullscreenElement);
+if(nativeOK||inFrame)fsb.hidden=false;
+const tell=on=>{try{window.parent.postMessage({type:"bpants-fs",on},"*")}catch(e){}};
+const enterFs=()=>{
+  if(nativeOK){try{const p=(de.requestFullscreen||de.webkitRequestFullscreen).call(de);if(p&&p.catch)p.catch(()=>{if(inFrame){pseudo=true;tell(true);fsSync()}});return}catch(e){}}
+  if(inFrame){pseudo=true;tell(true);fsSync()}
+};
+const exitFs=()=>{if(pseudo){pseudo=false;tell(false);fsSync();return}try{(document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch(e){}};
+fsb.onclick=()=>fsOn()?exitFs():enterFs();
+const toast=$("toast");let tt=0;
+const fsSync=()=>{const on=fsOn();de.classList.toggle("pfs",on);
+  fsb.textContent=on?"✕ 닫기":"⛶ 전체화면";fsb.setAttribute("aria-label",on?"전체화면 끄기":"전체화면 켜기");
+  if(on){if(!touch)stage.focus();if(touch){toast.hidden=false;clearTimeout(tt);tt=setTimeout(()=>toast.hidden=true,2600)}}else toast.hidden=true};
+document.addEventListener("fullscreenchange",fsSync);document.addEventListener("webkitfullscreenchange",fsSync);
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&pseudo){e.preventDefault();exitFs()}},true);
+const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+let p0=0;
+document.addEventListener("touchstart",e=>{p0=(fsOn()&&e.touches.length===2)?dist(e.touches):0},{passive:true});
+document.addEventListener("touchmove",e=>{if(!fsOn()||e.touches.length!==2)return;e.preventDefault();if(p0&&dist(e.touches)<p0*0.6){p0=0;exitFs()}},{passive:false});
+document.addEventListener("touchend",()=>{p0=0},{passive:true});
+document.addEventListener("gesturestart",e=>{if(fsOn())e.preventDefault()});
+if(inFrame){
+  const postH=()=>{if(pseudo)return;try{window.parent.postMessage({type:"bpants-height",h:Math.ceil(document.body.getBoundingClientRect().height)},"*")}catch(e){}};
+  const hro=new ResizeObserver(postH);hro.observe(document.body);window.addEventListener("load",postH);
+}
+render();
+}
+</script>
+</body>
+</html>
