@@ -88,7 +88,8 @@ const BLENDER=[
   {f:"blender-dissolve-edges.html",t:"대각선만 지우기, Dissolve Edges",d:"면은 남기고 선만 녹이기 · Delete와 차이 · Tris to Quads",level:1,order:1}
 ];
 const ASSET=[
-  {f:"asset-uv-two-channels.html",t:"UV 두 세트로 색과 빛 따로 입히기",d:"한 면이 UV1로 색 아틀라스를, UV2로 밝기 아틀라스를 읽는 흐름 · 면에 마우스를 올려 따라가기",step:4},
+  {f:"asset-character-flow.html",t:"캐릭터 에셋 제작 흐름도 (전체)",d:"아트 스타일(PBR · NPR · 하이브리드) → 용도별 분기 → UV → 베이킹 → 스타일별 마무리 · 스크롤로 한 단계씩",step:0},
+  {f:"asset-uv-two-channels.html",t:"UV 두 세트로 색과 빛 따로 입히기",d:"3 UV ⑥ 심화 · 한 면이 UV1로 색 아틀라스를, UV2로 밝기 아틀라스를 읽는 흐름 · 면에 마우스를 올려 따라가기",step:3},
 ];
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -101,7 +102,7 @@ document.getElementById("list-blender").innerHTML=
 
 ASSET.sort((a,b)=>a.step-b.step);
 document.getElementById("list-asset").innerHTML=ASSET.length
-  ? ASSET.map(x=>card(x,`<span class="lv step">${String(x.step).padStart(2,"0")}</span>`)).join("")
+  ? ASSET.map(x=>card(x,`<span class="lv step">${x.step?String(x.step).padStart(2,"0"):"전체"}</span>`)).join("")
   : `<div class="empty">단계별 세부 내용을 준비하고 있습니다.</div>`;
 
 /* ── 탭: 주소 끝 #blender / #asset 으로 바로 열 수 있음 ── */
