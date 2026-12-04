@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>블렌더 바지 따라하기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning, a tutor sitting next to you
+   IDEA the Blender window itself: a dark viewport with a coach drawing arrows on it
+   PICTURE a mock Blender UI; each shortcut lights a keycap and an orange vector arrow points at where to act
+   COLOUR Blender charcoal ground, Blender orange accent, selection blue for "done"
+   TYPE Noto Sans KR + JetBrains Mono keycaps
+   LAYOUT laptop: viewport left (wide), coach panel right; phone: title, viewport, coach, step strip */
+:root{color-scheme:dark;--bg:#1d1d1d;--panel:#2b2b2b;--panel2:#303030;--line:#3d3d3d;--ink:#e6e6e6;--mut:#a3a3a3;--org:#ff8a1f;--orgd:#c86400;--blu:#4f9cff;--grn:#6bd28f}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(18px,3vw,36px) max(4vw,16px)}
+header.band{padding-bottom:8px;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(26px,3.6vw,40px);line-height:1.1;letter-spacing:-.02em;margin:0;text-wrap:balance}
+.sub{color:var(--mut);font-size:14px;margin:4px 0 0;max-width:62ch}
+.sub a{color:var(--org)}
+.prog{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mut);white-space:nowrap}
+.bar{width:160px;height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--org);transition:width .3s}
+main{display:grid;align-items:start;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px;padding-top:8px}
+.stage{background:#161616;border:1px solid var(--line);border-radius:10px;overflow:hidden;outline:none;position:relative}
+.stage:focus-visible{box-shadow:0 0 0 2px var(--org)}
+.stage svg{display:block;width:100%;height:auto}
+.kbhint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:#000c;border:1px solid var(--org);color:#fff;font-size:13px;padding:6px 12px;border-radius:20px;pointer-events:none;white-space:nowrap;transition:opacity .2s}
+.stage:focus .kbhint{opacity:0}
+.coach{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.num{font:700 13px "JetBrains Mono",monospace;color:var(--org)}
+.coach h2{font-size:22px;line-height:1.2;margin:2px 0 0;letter-spacing:-.01em}
+.why{color:var(--mut);font-size:15px;margin:0}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;background:#3a2a17;color:var(--org);margin-left:6px;vertical-align:2px}
+ol.acts{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+ol.acts li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;padding:10px;border-radius:8px;background:var(--panel2);border:1px solid transparent;cursor:pointer;transition:background .15s}
+ol.acts li.on{border-color:var(--org);background:#3a2f24}
+ol.acts li.ok{opacity:.6}
+ol.acts li.ok .lab{text-decoration:line-through;text-decoration-color:#fff6}
+.keys{display:flex;flex-wrap:wrap;gap:4px}
+kbd{font:700 14px "JetBrains Mono",monospace;min-width:34px;height:34px;padding:0 8px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;background:#454545;color:#fff;border:1px solid #5a5a5a;border-bottom-width:3px;white-space:nowrap}
+li.on kbd{background:var(--org);border-color:var(--orgd);color:#1a1000}
+li.ok kbd{background:#2c4a6e;border-color:#3d6596}
+kbd.mouse{background:#3b3b3b;font-family:"Noto Sans KR",sans-serif;font-size:12px;font-weight:500}
+.lab{font-size:15px;line-height:1.35}
+.lab small{display:block;color:var(--mut);font-size:13px}
+.nav{display:flex;gap:8px;margin-top:auto;flex-wrap:wrap}
+button{font:500 15px "Noto Sans KR",sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:#3a3a3a;color:var(--ink);cursor:pointer}
+button:hover{background:#444}
+button:focus-visible{outline:2px solid var(--org);outline-offset:2px}
+button.pri{background:var(--org);border-color:var(--orgd);color:#1a1000;font-weight:700}
+button.pri:hover{background:#ff9b40}
+.feedback{font-size:14px;min-height:22px;color:var(--grn)}
+.feedback.bad{color:#ff7a7a}
+.yt{font-size:13px;color:var(--mut)}
+.yt a{color:var(--blu)}
+.strip{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 10px}
+.strip button{flex:none;scroll-snap-align:start;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:0;width:150px;min-height:62px;text-align:left;padding:8px 12px;font-size:14px;line-height:1.3}
+.strip button b{font:700 12px "JetBrains Mono",monospace;color:var(--mut)}
+.strip button.cur{border-color:var(--org);background:#3a2f24}
+.strip button.cur b{color:var(--org)}
+.strip button.done b::after{content:" ✓";color:var(--grn)}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;color:var(--mut);font-size:14px;padding-top:0}
+.notes h3{color:var(--ink);font-size:16px;margin:0 0 4px}
+.notes p{margin:0}
+svg text{font-family:"Noto Sans KR",sans-serif}
+.pulse{animation:pl 1.2s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes pl{0%{transform:scale(.6);opacity:1}100%{transform:scale(1.8);opacity:0}}
+.dash{stroke-dasharray:7 6;animation:da 1s linear infinite}
+@keyframes da{to{stroke-dashoffset:-26}}
+@media(prefers-reduced-motion:reduce){.pulse,.dash{animation:none}}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.bar{width:90px}.coach{padding:14px}.kbhint{font-size:12px}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div>
+    <h1>블렌더 바지, 클로스로 한 번에</h1>
+    <p class="sub">Blend Tweaks의 쇼츠 <a href="https://www.youtube.com/shorts/123-_4wwGTQ">“Noob vs Pro: 3D Pants”</a> 중 프로 방식(0:09~)을 단계별로 옮겼습니다. 뷰포트를 클릭한 뒤 표시된 키를 실제로 누르면 다음 동작으로 넘어갑니다.</p>
+  </div>
+  <div class="prog"><span id="pt">0 / 0</span><div class="bar"><i id="pb"></i></div></div>
+</header>
+
+<main class="band">
+  <div class="stage" id="stage" tabindex="0" aria-label="블렌더 화면 미리보기. 포커스 후 단축키 입력">
+    <svg id="sv" viewBox="0 0 900 560" role="img"></svg>
+    <div class="kbhint">여기를 클릭하면 키보드로 따라 할 수 있어요</div>
+  </div>
+  <section class="coach" aria-live="polite">
+    <div>
+      <div class="num" id="snum"></div>
+      <h2 id="stitle"></h2>
+    </div>
+    <p class="why" id="swhy"></p>
+    <ol class="acts" id="acts"></ol>
+    <div class="feedback" id="fb"></div>
+    <div class="yt" id="syt"></div>
+    <div class="nav">
+      <button id="prev">이전 단계</button>
+      <button id="skip">이 동작 건너뛰기</button>
+      <button class="pri" id="next">다음 단계</button>
+    </div>
+  </section>
+</main>
+
+<nav class="band" style="padding-top:0"><div class="strip" id="strip"></div></nav>
+
+<section class="band notes">
+  <div><h3>단축키를 못 읽은 부분</h3><p>영상에 키 입력 표시가 없어서, 화면 상단의 연산 정보(예: “Rotation … along global X”)와 화면 변화를 보고 단축키를 추정했습니다. Subdivide 분할 수와 Shrinking 값은 영상에서 읽히지 않아 권장 범위로 적었습니다.</p></div>
+  <div><h3>넘패드가 없다면</h3><p>Num 1·3·7 대신 일반 숫자키도 이 연습에서는 인정됩니다. 실제 블렌더에서는 Edit › Preferences › Input › Emulate Numpad를 켜거나 뷰포트 오른쪽 위 축 기즈모를 클릭하세요.</p></div>
+  <div><h3>초보 방식(0:00~0:09)</h3><p>영상 앞부분은 원기둥을 다리마다 끼워 손으로 늘리는 방식이라 주름이 생기지 않습니다. 프로 방식은 평면 하나로 통을 만들고 클로스 시뮬레이션이 몸에 맞춰 주름을 만들게 합니다.</p></div>
+</section>
+
+<script>
+{
+const S=[
+ {t:"0:09",v:"Front Orthographic",m:"Object Mode",g:"floor",ti:"발밑에 평면 추가",why:"바지 원단이 될 평면 하나로 시작합니다. 3D 커서가 발밑(원점)에 있는지 확인하세요.",
+  a:[{k:["Shift+A"],l:"추가 메뉴 열기",s:"마우스는 뷰포트 위에",x:450,y:300,menu:1},
+     {k:["click"],l:"Mesh 선택",x:230,y:205,menu:1},
+     {k:["click"],l:"Plane 클릭",x:372,y:226,menu:2}]},
+ {t:"0:10",v:"Front Orthographic",m:"Object Mode",g:"up",ti:"평면을 세우기",why:"바닥에 누운 평면을 X축으로 90° 돌려 정면을 보게 합니다.",
+  a:[{k:["R"],l:"회전 시작",x:450,y:430},{k:["X"],l:"X축 고정",x:450,y:430,hd:"Rotation along global X"},
+     {k:["9","0"],l:"90 입력",x:450,y:430,hd:"Rotation: 90° along global X"},{k:["Enter"],l:"확정",x:450,y:430},
+     {k:["Num1"],l:"정면 뷰",s:"넘패드 1",x:706,y:96}]},
+ {t:"0:11",v:"Front Orthographic",m:"Object Mode",g:"fit",ti:"허리~발목 크기에 맞추기",why:"평면을 위로 올리고 늘려서 허리부터 발목까지 다리를 덮게 합니다.",
+  a:[{k:["G","Z"],l:"Z축으로만 이동",s:"허리 높이까지 올림",x:450,y:330,hd:"D: 3.372 m along global Z"},
+     {k:["S"],l:"전체 크기 조절",s:"골반 폭보다 조금 넓게",x:450,y:330},
+     {k:["S","Z"],l:"세로로만 늘리기",s:"발목까지 내려오게",x:450,y:330,hd:"Scale along global Z"}]},
+ {t:"0:20",v:"Front Orthographic",m:"Edit Mode",g:"grid",ti:"촘촘하게 쪼개기",why:"클로스는 정점이 많아야 주름이 생깁니다. 격자를 촘촘하게 나눕니다.",
+  a:[{k:["Tab"],l:"편집 모드",x:96,y:40},{k:["A"],l:"전체 선택",x:450,y:330},
+     {k:["click"],l:"우클릭 › Subdivide",s:"뷰포트에서 마우스 오른쪽",x:450,y:330,ctx:1},
+     {k:["click"],l:"Number of Cuts 늘리기",s:"왼쪽 아래 패널 · 약 20~30",x:150,y:478,op:1}]},
+ {t:"0:26",v:"Front Orthographic",m:"Edit Mode",g:"gap",ti:"가랑이 틈 뚫기",why:"가운데 아래쪽 한 줄을 지워 두 다리를 나눕니다.",
+  a:[{k:["3"],l:"면 선택 모드",x:470,y:40},
+     {k:["click"],l:"가운데 아래 세로 줄 드래그",s:"Alt+Z로 몸을 비춰 보며 가랑이 아래만",x:450,y:420,drag:1},
+     {k:["X"],l:"삭제 메뉴",x:450,y:420},{k:["click"],l:"Faces 클릭",x:500,y:402,del:1}]},
+ {t:"0:35",v:"Right Orthographic",m:"Edit Mode",g:"side",ti:"옆에서 두께 만들기",why:"옆면 뷰에서 평면 전체를 앞뒤로 밀어 몸을 감싸는 통으로 만듭니다.",
+  a:[{k:["Num3"],l:"오른쪽 뷰",s:"넘패드 3",x:706,y:96},{k:["A"],l:"전체 선택",x:450,y:330},
+     {k:["E"],l:"돌출",x:450,y:330},{k:["Y"],l:"Y축(앞뒤)으로",s:"엉덩이를 덮을 만큼 뒤로",x:520,y:330,hd:"Extrude along global Y"}]},
+ {t:"0:40",v:"Top Orthographic",m:"Edit Mode",g:"top",ti:"허리와 발목 구멍 열기",why:"돌출하면 위·아래가 막힙니다. 투시 모드에서 위(허리)와 아래(발목) 면을 지웁니다.",
+  a:[{k:["Alt+Z"],l:"투시(X-ray) 켜기",x:606,y:40},{k:["Num7"],l:"위 뷰",s:"넘패드 7",x:706,y:96},
+     {k:["click"],l:"윗면 드래그 선택",x:450,y:300,drag:1},{k:["X"],l:"삭제 › Faces",x:450,y:300},
+     {k:["Ctrl+Num7"],l:"아래 뷰",s:"반대편에서 발목 면도",x:706,y:96},{k:["X"],l:"발목 면 선택 후 삭제",x:450,y:300}]},
+ {t:"0:53",v:"User Perspective",m:"Object Mode",g:"box",ti:"몸에 Collision 달기",why:"마네킹이 원단과 부딪히도록 충돌체로 지정합니다.",
+  a:[{k:["Tab"],l:"오브젝트 모드",x:96,y:40},{k:["click"],l:"마네킹 클릭",x:450,y:160},
+     {k:["click"],l:"Physics 탭",s:"파란 궤도 아이콘",x:871,y:330},{k:["click"],l:"Collision",x:770,y:170,ph:1}]},
+ {t:"0:56",v:"User Perspective",m:"Object Mode",g:"box",ti:"바지에 Cloth 달기",why:"통 모양 평면을 원단으로 바꾸고, 몸에 달라붙도록 수축값을 줍니다.",
+  a:[{k:["click"],l:"바지(Plane) 클릭",x:410,y:380},{k:["click"],l:"Cloth",x:770,y:200,ph:1},
+     {k:["click"],l:"Quality 10 · Vertex Mass 0.3 kg",x:770,y:262,ph:2},
+     {k:["click"],l:"Collisions: Distance 0.015 · Self Collisions 체크",x:770,y:300,ph:2},
+     {k:["click"],l:"Shape › Shrinking Factor",s:"영상에서 값 입력 중 · 약 0.1~0.3",x:770,y:338,ph:2}]},
+ {t:"1:17",v:"User Perspective",m:"Object Mode",g:"sim",ti:"시뮬레이션 굽기",why:"Cache에서 계산해 두면 타임라인을 자유롭게 오갈 수 있습니다.",
+  a:[{k:["click"],l:"Cache › Bake",x:770,y:376,ph:2},{k:["Space"],l:"재생해서 확인",s:"원하는 모양에서 Space로 정지",x:430,y:533},
+     {k:["click"],l:"모양 좋은 프레임으로 이동",s:"영상은 20프레임 부근",x:330,y:533}]},
+ {t:"1:24",v:"User Perspective",m:"Object Mode",g:"sim",ti:"두께 주기",why:"원단에 두께를 줘서 얇은 종이처럼 보이지 않게 합니다.",
+  a:[{k:["click"],l:"Modifier 탭(렌치)",x:871,y:290},{k:["click"],l:"Add Modifier › Generate › Solidify",x:770,y:170,md:1},
+     {k:["click"],l:"Thickness 0.02 m",x:770,y:220,md:1}]},
+ {t:"1:28",v:"User Perspective",m:"Object Mode",g:"done",ti:"매끈하게 마무리",tip:1,why:"영상은 여기서 끝납니다. 아래는 결과를 더 매끈하게 보는 일반적인 마무리입니다.",
+  a:[{k:["click"],l:"우클릭 › Shade Smooth",x:430,y:360,ctx:2},{k:["Ctrl+2"],l:"Subdivision Surface 레벨 2",x:430,y:360}]}
+];
+const $=id=>document.getElementById(id),sv=$("sv"),stage=$("stage");
+let si=0,ai=0,ki=0;const done=new Set();
+let st={};try{st=JSON.parse(localStorage.getItem("bpants")||"{}")}catch(e){}
+if(Number.isInteger(st.si)&&S[st.si])si=st.si;
+const save=()=>{try{localStorage.setItem("bpants",JSON.stringify({si}))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const total=S.reduce((n,s)=>n+s.a.length,0);
+const kd=k=>k==="click"?"<kbd class=mouse>클릭</kbd>":k.split("+").map(p=>`<kbd>${esc(p.replace("Num","Num "))}</kbd>`).join("");
+
+/* ---------- mannequin + garment ---------- */
+function body(top){
+  if(top)return `<ellipse cx="450" cy="300" rx="70" ry="44" fill="#b0675a"/><rect x="300" y="285" width="300" height="28" rx="14" fill="#a35d51"/><circle cx="450" cy="300" r="26" fill="#c47a6b"/>`;
+  return `<g fill="#b8695b" stroke="#7d4339" stroke-width="1.5">
+  <ellipse cx="450" cy="110" rx="22" ry="27"/><rect x="442" y="134" width="16" height="16"/>
+  <path d="M410 150h80l8 70h-96z"/><path d="M410 156L300 168l0 12 112-6zM490 156l110 12 0 12-112-6z"/>
+  <ellipse cx="450" cy="235" rx="42" ry="22"/><path d="M412 240q38 30 76 0l6 30q-44 22-88 0z"/>
+  <path d="M410 268l-6 120 4 120h26l4-120 6-110z"/><path d="M490 268l6 120-4 120h-26l-4-120-6-110z"/>
+  <ellipse cx="420" cy="512" rx="18" ry="7"/><ellipse cx="480" cy="512" rx="18" ry="7"/></g>`;
+}
+function grid(x,y,w,h,c,r,gap){let s="";for(let i=1;i<c;i++)s+=`<line x1="${x+w*i/c}" y1="${y}" x2="${x+w*i/c}" y2="${y+h}"/>`;for(let j=1;j<r;j++)s+=`<line x1="${x}" y1="${y+h*j/r}" x2="${x+w}" y2="${y+h*j/r}"/>`;return s}
+function garment(g,sel){
+  const fill=sel?"#d9d0c2":"#9a9a9a",oc=sel?"#ffa64d":"#ddd";
+  if(g==="floor")return `<path d="M400 505l50-12 50 12-50 12z" fill="${fill}" fill-opacity=".8" stroke="${oc}" stroke-width="2"/>`;
+  if(g==="up")return `<rect x="415" y="420" width="70" height="95" fill="${fill}" fill-opacity=".85" stroke="${oc}" stroke-width="2"/>`;
+  if(g==="fit")return `<rect x="395" y="215" width="110" height="285" fill="${fill}" fill-opacity=".55" stroke="${oc}" stroke-width="2"/>`;
+  if(g==="grid"||g==="gap"){const gp=g==="gap";
+    return `<g><rect x="395" y="215" width="110" height="285" fill="#e8a14a" fill-opacity=".35" stroke="${oc}" stroke-width="2"/>
+    <g stroke="#ffcf8f" stroke-opacity=".55" stroke-width=".8">${grid(395,215,110,285,22,30)}</g>
+    ${gp?`<rect x="445" y="290" width="10" height="210" fill="#161616" stroke="#ffa64d"/>`:""}</g>`}
+  if(g==="side")return `<g><rect x="395" y="215" width="110" height="285" fill="#e8a14a" fill-opacity=".3" stroke="#ffa64d" stroke-width="2"/><g stroke="#ffcf8f" stroke-opacity=".6">${grid(395,215,110,285,1,30)}</g><path d="M505 215h40v285h-40" fill="none" stroke="#ffa64d" stroke-width="2" class="dash"/></g>`;
+  if(g==="top")return `<g fill="none" stroke="#ffa64d" stroke-width="2"><rect x="340" y="250" width="220" height="100" fill="#e8a14a" fill-opacity=".18"/><line x1="450" y1="250" x2="450" y2="350" stroke-dasharray="4 4"/></g><g stroke="#ffcf8f" stroke-opacity=".5">${grid(340,250,220,100,22,1)}</g>`;
+  if(g==="box")return `<g><path d="M392 215h116l14-8v300l-14 6H392z" fill="${fill}" fill-opacity=".6" stroke="${oc}" stroke-width="2"/><path d="M508 215l14-8M392 215l14-8h116" fill="none" stroke="${oc}"/><rect x="445" y="300" width="10" height="213" fill="#555"/></g>`;
+  return `<g fill="#cfc8bd" stroke="#8e877c" stroke-width="1.5"><path d="M408 222q42-14 84 0l10 70-6 110 4 108h-34l-8-104-8-90-8 90-8 104h-34l4-108-6-110z"/>
+   <g fill="none" stroke="#9d968b"><path d="M420 300q6 40 0 80M430 420q-6 30 2 60M480 300q-6 40 0 80M470 420q6 30-2 60M412 250q20 8 40 0M448 250q20 8 40 0"/></g></g>`;
+}
+
+/* ---------- blender chrome ---------- */
+function chrome(s,a){
+  const mode=s.m;
+  const menus=["File","Edit","Render","Window","Help"].map((m,i)=>`<text x="${36+i*50}" y="20" fill="#cfcfcf" font-size="12">${m}</text>`).join("");
+  const tools=Array.from({length:8},(_,i)=>`<rect x="10" y="${84+i*36}" width="26" height="26" rx="5" fill="${i===0?"#4772b3":"#3a3a3a"}"/>`).join("");
+  const ph=["Force Field","Collision","Cloth","Dynamic Paint","Soft Body","Fluid","Rigid Body"];
+  let panel="";
+  if(a.ph||a.md||si>=7&&si<=10){
+    if(a.md||si===10){panel=`<text x="700" y="140" fill="#ddd" font-size="12">Modifiers</text><rect x="696" y="155" width="148" height="28" rx="4" fill="#545454"/><text x="770" y="174" fill="#fff" font-size="12" text-anchor="middle">Add Modifier</text>
+      <rect x="696" y="192" width="148" height="70" rx="4" fill="#353535"/><text x="706" y="210" fill="#ffb366" font-size="12">Solidify</text><text x="706" y="232" fill="#bbb" font-size="11">Thickness</text><rect x="770" y="220" width="66" height="18" rx="3" fill="#4772b3"/><text x="803" y="233" fill="#fff" font-size="11" text-anchor="middle">0.02 m</text>`}
+    else{panel=ph.map((p,i)=>`<rect x="696" y="${140+i*30-15}" width="148" height="24" rx="4" fill="${(p==="Collision"&&si>=7)||(p==="Cloth"&&si>=8&&(a.ph===2||si>8||ai>0))?"#4a5e7a":"#454545"}"/><text x="770" y="${140+i*30+1}" fill="#eee" font-size="12" text-anchor="middle">${p}</text>`).join("");
+      if(a.ph===2||si===9)panel=`<rect x="696" y="125" width="148" height="24" rx="4" fill="#4a5e7a"/><text x="770" y="141" fill="#eee" font-size="12" text-anchor="middle">Cloth ✓</text>`+
+      [["Quality / Mass",262],["Collisions",300],["Shape · Shrinking",338],["Cache · Bake",376]].map(([t,y])=>`<rect x="696" y="${y-14}" width="148" height="26" rx="4" fill="#3a3a3a"/><text x="706" y="${y+3}" fill="#ddd" font-size="12">▾ ${t}</text>`).join("")}
+  }
+  const tabs=Array.from({length:10},(_,i)=>`<rect x="860" y="${130+i*20}" width="22" height="16" rx="3" fill="${(i===8&&(si>=7&&si<=9))||(i===6&&si===10)?"#4772b3":"#3a3a3a"}"/>`).join("");
+  return `<rect width="900" height="560" fill="#2a2a2a"/><rect x="0" y="0" width="900" height="28" fill="#1f1f1f"/>${menus}
+  <rect x="0" y="28" width="680" height="26" fill="#303030"/>
+  <rect x="56" y="31" width="110" height="20" rx="4" fill="#474747"/><text x="66" y="45" fill="#eee" font-size="12">${mode} ▾</text>
+  <g fill="#555">${[0,1,2].map(i=>`<rect x="${450+i*20}" y="33" width="16" height="16" rx="3" ${mode==="Edit Mode"&&i===2&&si>=4?'fill="#4772b3"':""}/>`).join("")}</g>
+  <rect x="596" y="33" width="20" height="16" rx="3" fill="${si>=6&&si<=6?"#4772b3":"#555"}"/>
+  <rect x="46" y="54" width="634" height="452" fill="#3d3d3d"/>
+  <g stroke="#454545">${Array.from({length:16},(_,i)=>`<line x1="${46+i*40}" y1="54" x2="${46+i*40}" y2="506"/>`).join("")}${Array.from({length:12},(_,i)=>`<line x1="46" y1="${54+i*40}" x2="680" y2="${54+i*40}"/>`).join("")}</g>
+  <line x1="46" y1="513" x2="680" y2="513" stroke="#9c3b3b" stroke-opacity=".6"/>
+  <rect x="0" y="54" width="46" height="452" fill="#2b2b2b"/>${tools}
+  <text x="58" y="74" fill="#ddd" font-size="12">${s.v}</text><text x="58" y="90" fill="#bbb" font-size="11">(1) Collection | ${si>=7&&ai<2&&si===7?"Body":"Plane"}</text>
+  ${a.hd?`<rect x="46" y="54" width="634" height="0" /><text x="300" y="72" fill="#fff" font-size="12">${esc(a.hd)}</text>`:""}
+  <g transform="translate(706 96)"><circle r="30" fill="#00000030"/><line x1="0" y1="0" x2="22" y2="8" stroke="#e05555" stroke-width="3"/><line x1="0" y1="0" x2="-14" y2="14" stroke="#6bbf4f" stroke-width="3"/><line x1="0" y1="0" x2="0" y2="-24" stroke="#4f8ae0" stroke-width="3"/><circle cx="22" cy="8" r="6" fill="#e05555"/><circle cx="0" cy="-24" r="6" fill="#4f8ae0"/><circle cx="-14" cy="14" r="6" fill="#6bbf4f"/></g>
+  <rect x="680" y="28" width="220" height="478" fill="#2b2b2b"/><rect x="852" y="120" width="38" height="220" fill="#232323"/>${tabs}${panel}
+  <rect x="0" y="506" width="900" height="54" fill="#262626"/>
+  <g fill="#bbb">${["⏮","◀","▶","⏭"].map((c,i)=>`<text x="${380+i*26}" y="538" font-size="14">${c}</text>`).join("")}</g>
+  <g stroke="#555">${Array.from({length:12},(_,i)=>`<line x1="${60+i*50}" y1="545" x2="${60+i*50}" y2="556"/>`).join("")}</g>
+  <rect x="${si>=9?322:56}" y="544" width="18" height="12" rx="2" fill="#4772b3"/><text x="${si>=9?331:65}" y="553" fill="#fff" font-size="8" text-anchor="middle">${si>=9?20:1}</text>`;
+}
+function overlay(a){
+  let o="";
+  if(a.menu){o+=`<g><rect x="200" y="160" width="130" height="150" rx="6" fill="#1e1e1e" stroke="#555"/><text x="212" y="180" fill="#999" font-size="11">Add</text>${["Mesh","Curve","Surface","Light","Camera"].map((t,i)=>`<rect x="204" y="${190+i*22}" width="122" height="20" rx="3" fill="${t==="Mesh"&&a.menu===2?"#4772b3":"transparent"}"/><text x="214" y="${205+i*22}" fill="#eee" font-size="12">${t}</text>`).join("")}</g>`;
+    if(a.menu===2)o+=`<g><rect x="330" y="188" width="110" height="112" rx="6" fill="#1e1e1e" stroke="#555"/>${["Cube","Plane","Circle","UV Sphere","Cylinder"].map((t,i)=>`<text x="342" y="${205+i*21}" fill="#eee" font-size="12">${t}</text>`).join("")}</g>`}
+  if(a.ctx)o+=`<g><rect x="460" y="300" width="150" height="${a.ctx===2?60:90}" rx="6" fill="#1e1e1e" stroke="#555"/>${(a.ctx===2?["Shade Smooth","Shade Flat"]:["Subdivide","Extrude Faces","Merge Vertices"]).map((t,i)=>`<text x="472" y="${322+i*24}" fill="#eee" font-size="12">${t}</text>`).join("")}</g>`;
+  if(a.op)o+=`<g><rect x="56" y="440" width="190" height="58" rx="6" fill="#262626" stroke="#555"/><text x="66" y="458" fill="#ddd" font-size="12">▾ Subdivide</text><text x="66" y="482" fill="#bbb" font-size="11">Number of Cuts</text><rect x="160" y="470" width="78" height="18" rx="3" fill="#4772b3"/><text x="199" y="483" fill="#fff" font-size="11" text-anchor="middle">24</text></g>`;
+  if(a.del)o+=`<g><rect x="470" y="340" width="120" height="96" rx="6" fill="#1e1e1e" stroke="#555"/><text x="480" y="358" fill="#999" font-size="11">Delete</text>${["Vertices","Edges","Faces","Only Faces"].map((t,i)=>`<text x="484" y="${374+i*16}" fill="#eee" font-size="12">${t}</text>`).join("")}</g>`;
+  if(a.drag)o+=`<rect x="${a.x-60}" y="${a.y-50}" width="120" height="100" fill="#ffffff10" stroke="#fff" stroke-dasharray="4 3"/>`;
+  return o;
+}
+function arrow(a){
+  const x=a.x,y=a.y,left=x>450,cx=left?x-210:x+60,cy=Math.min(Math.max(y+(y<280?90:-110),80),440);
+  const bw=200,bx=Math.min(Math.max(cx,52),676-bw),by=cy;
+  const sx=bx+(left?bw:0),sy=by+20,mx=(sx+x)/2,my=Math.min(sy,y)-40;
+  const ang=Math.atan2(y-my,x-mx),ex=x-Math.cos(ang)*16,ey=y-Math.sin(ang)*16;
+  const keytxt=a.k.join(" ").replace("click","클릭");
+  return `<g><circle cx="${x}" cy="${y}" r="16" fill="none" stroke="var(--org)" stroke-width="3" class="pulse"/><circle cx="${x}" cy="${y}" r="6" fill="var(--org)"/>
+  <path d="M${sx} ${sy}Q${mx} ${my} ${ex} ${ey}" fill="none" stroke="var(--org)" stroke-width="3" class="dash"/>
+  <path d="M0 0l-12-6v12z" fill="var(--org)" transform="translate(${ex} ${ey}) rotate(${ang*180/Math.PI})"/>
+  <rect x="${bx}" y="${by}" width="${bw}" height="40" rx="8" fill="#111" stroke="var(--org)" stroke-width="2"/>
+  <text x="${bx+12}" y="${by+25}" fill="#ffb366" font-size="14" font-weight="700" font-family="JetBrains Mono,monospace">${esc(keytxt)}</text>
+  <text x="${bx+bw-10}" y="${by+25}" fill="#eee" font-size="12" text-anchor="end">${esc(a.l.length>11?a.l.slice(0,11)+"…":a.l)}</text></g>`;
+}
+function draw(){
+  const s=S[si],a=s.a[Math.min(ai,s.a.length-1)],fin=ai>=s.a.length;
+  const g=s.g==="sim"||s.g==="done"?"sim":s.g;
+  sv.innerHTML=chrome(s,fin?{}:a)+`<g>${s.g==="top"?body(1):body(0)}${garment(g,s.m==="Edit Mode"||si<3)}</g>`+(fin?`<g><rect x="230" y="250" width="270" height="56" rx="10" fill="#111d" stroke="var(--grn)"/><text x="365" y="284" fill="var(--grn)" font-size="16" text-anchor="middle" font-weight="700">단계 완료! 다음 단계로</text></g>`:overlay(a)+arrow(a));
+  sv.querySelectorAll(".hit").forEach(h=>h.remove());
+  if(!fin&&a.k[0]==="click"){const h=document.createElementNS("http://www.w3.org/2000/svg","circle");h.setAttribute("cx",a.x);h.setAttribute("cy",a.y);h.setAttribute("r",28);h.setAttribute("fill","transparent");h.setAttribute("class","hit");h.style.cursor="pointer";h.addEventListener("click",()=>hit(true));sv.appendChild(h)}
+}
+function render(){
+  const s=S[si];
+  $("snum").textContent=`STEP ${si+1} / ${S.length} · 영상 ${s.t}`;
+  $("stitle").innerHTML=esc(s.ti)+(s.tip?'<span class="tag">영상 밖 팁</span>':"");
+  $("swhy").textContent=s.why;
+  $("acts").innerHTML=s.a.map((a,i)=>`<li class="${i<ai?"ok":i===ai?"on":""}" data-i="${i}"><div class="keys">${a.k.map(kd).join("")}</div><div class="lab">${esc(a.l)}${a.s?`<small>${esc(a.s)}</small>`:""}</div></li>`).join("");
+  $("syt").innerHTML=`영상에서 보기: <a href="https://www.youtube.com/watch?v=123-_4wwGTQ&t=${s.t.split(":").reduce((m,x)=>m*60+ +x,0)}s">${s.t} 지점</a>`;
+  $("strip").innerHTML=S.map((x,i)=>`<button class="${i===si?"cur":""} ${done.has(i)?"done":""}" data-i="${i}"><b>${i+1}</b>${esc(x.ti)}</button>`).join("");
+  const n=S.slice(0,si).reduce((m,x)=>m+x.a.length,0)+Math.min(ai,s.a.length);
+  $("pt").textContent=`${n} / ${total} 동작`;$("pb").style.width=(n/total*100)+"%";
+  $("next").textContent=si===S.length-1?"처음부터":"다음 단계";
+  draw();save();
+  const cur=$("strip").querySelector(".cur");if(cur)cur.scrollIntoView({block:"nearest",inline:"nearest"});
+}
+function go(i){si=(i+S.length)%S.length;ai=0;ki=0;$("fb").textContent="";render()}
+function hit(ok,name){
+  const s=S[si],a=s.a[ai];if(!a)return;
+  if(ok){ki++;if(ki>=a.k.length||a.k[0]==="click"){ai++;ki=0;$("fb").className="feedback";$("fb").textContent=ai>=s.a.length?"좋아요! 이 단계 끝.":"좋아요 ✓ "+(s.a[ai]?.l||"");if(ai>=s.a.length)done.add(si)}else{$("fb").className="feedback";$("fb").textContent=`좋아요, 이어서 ${a.k[ki]}`}render()}
+  else{$("fb").className="feedback bad";$("fb").textContent=`${name} 대신 ${a.k[ki].replace("click","표시된 곳 클릭")}을(를) 눌러 보세요`}
+}
+function combo(e){
+  let k;
+  if(/^Numpad\d$/.test(e.code))k="Num"+e.code.slice(6);
+  else if(/^Key[A-Z]$/.test(e.code))k=e.code.slice(3);
+  else if(/^Digit\d$/.test(e.code))k=e.code.slice(5);
+  else if(e.key===" ")k="Space";else k=e.key;
+  if(["Shift","Control","Alt","Meta"].includes(k))return null;
+  return (e.ctrlKey?"Ctrl+":"")+(e.altKey?"Alt+":"")+(e.shiftKey&&k.length===1?"Shift+":"")+k;
+}
+stage.addEventListener("keydown",e=>{
+  const c=combo(e);if(!c)return;
+  const a=S[si].a[ai];
+  if(!a){if(c==="Enter"||c==="ArrowRight"){e.preventDefault();go(si+1)}return}
+  if(a.k[0]==="click"){if(c==="ArrowRight"){e.preventDefault();go(si+1)}else if(c==="ArrowLeft"){e.preventDefault();go(si-1)}return}
+  const want=a.k[ki],alt=want.replace(/Num(\d)/,"$1");
+  e.preventDefault();
+  if(c===want||c===alt)hit(true);else hit(false,c);
+});
+$("acts").addEventListener("click",e=>{const li=e.target.closest("li");if(!li)return;ai=+li.dataset.i;ki=0;render();stage.focus()});
+$("strip").addEventListener("click",e=>{const b=e.target.closest("button");if(b)go(+b.dataset.i)});
+$("prev").onclick=()=>go(si-1);
+$("next").onclick=()=>{done.add(si);go(si+1)};
+$("skip").onclick=()=>{const s=S[si];if(ai<s.a.length){ai++;ki=0;if(ai>=s.a.length)done.add(si);render()}};
+render();
+}
+</script>
+</body>
+</html>
