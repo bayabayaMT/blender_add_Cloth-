@@ -3,52 +3,119 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>블렌더 공부 모음</title>
+<title>공부 모음</title>
 <style>
-:root{color-scheme:dark;--bg:#1d1d1d;--panel:#2b2b2b;--line:#3d3d3d;--ink:#e6e6e6;--mut:#a3a3a3;--org:#ff8a1f;--grn:#6bd28f}
+:root{color-scheme:dark;--bg:#1d1d1d;--panel:#2b2b2b;--line:#3d3d3d;--ink:#e6e6e6;--mut:#a3a3a3;--org:#ff8a1f;--grn:#6bd28f;--blu:#8fb8ff}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif}
-main{max-width:760px;margin:0 auto;padding:48px 16px}
+main{max-width:760px;margin:0 auto;padding:40px 16px 48px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:0 0 28px;overflow-x:auto}
+.tabs button{appearance:none;background:none;border:0;border-bottom:3px solid transparent;color:var(--mut);font:inherit;font-size:15px;font-weight:600;padding:10px 16px 9px;cursor:pointer;white-space:nowrap}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--org)}
+.tabs button:focus-visible{outline:2px solid var(--org);outline-offset:-2px;border-radius:6px 6px 0 0}
 h1{font-size:32px;line-height:1.1;margin:0 0 6px;letter-spacing:-.02em}
 .sub{color:var(--mut);font-size:14px;margin:0 0 28px}
+[role="tabpanel"][hidden]{display:none}
 .ladder{position:relative;padding-left:28px}
 .ladder::before{content:"";position:absolute;left:9px;top:8px;bottom:8px;width:3px;border-radius:2px;background:linear-gradient(var(--org),var(--grn))}
 .end{font-size:13px;color:var(--mut);margin:0 0 10px -28px;padding-left:28px;position:relative}
 .end::before{content:"";position:absolute;left:4px;top:5px;width:13px;height:13px;border-radius:50%;background:var(--bg);border:3px solid var(--org)}
 .end.base::before{border-color:var(--grn)}
 .end.base{margin:10px 0 0 -28px}
+.flow .ladder::before{background:var(--blu)}
+.flow .end::before{border-color:var(--blu)}
 a.card{display:block;padding:16px 20px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:inherit;text-decoration:none;margin-bottom:12px}
 a.card:hover,a.card:focus-visible{border-color:var(--org);outline:none}
 a.card b{display:block;font-size:18px;line-height:1.3}
 a.card span{color:var(--mut);font-size:14px}
 .lv{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;margin-right:6px;vertical-align:2px}
 .lv.adv{background:#3a2a17;color:var(--org)}
-.lv.mid{background:#2a2f3a;color:#8fb8ff}
+.lv.mid{background:#2a2f3a;color:var(--blu)}
 .lv.base{background:#1f3a2a;color:var(--grn)}
+.lv.step{background:#2a2f3a;color:var(--blu);font-variant-numeric:tabular-nums}
+.empty{border:1px dashed var(--line);border-radius:10px;padding:28px 20px;color:var(--mut);font-size:14px;text-align:center;margin-bottom:12px}
 </style>
 </head>
 <body>
 <main>
-  <h1>블렌더 공부 모음</h1>
-  <p class="sub">위로 갈수록 심화, 아래가 기초입니다. 처음이라면 맨 아래부터 올라오세요.</p>
-  <div class="ladder">
-    <p class="end">심화</p>
-    <div id="list"></div>
-    <p class="end base">기초</p>
+  <div class="tabs" role="tablist" aria-label="공부 주제">
+    <button role="tab" id="tab-blender" aria-controls="p-blender">블렌더</button>
+    <button role="tab" id="tab-asset" aria-controls="p-asset">3D 에셋 제작 흐름도</button>
   </div>
+
+  <section role="tabpanel" id="p-blender" aria-labelledby="tab-blender">
+    <h1>블렌더 공부 모음</h1>
+    <p class="sub">위로 갈수록 심화, 아래가 기초입니다. 처음이라면 맨 아래부터 올라오세요.</p>
+    <div class="ladder">
+      <p class="end">심화</p>
+      <div id="list-blender"></div>
+      <p class="end base">기초</p>
+    </div>
+  </section>
+
+  <section role="tabpanel" id="p-asset" aria-labelledby="tab-asset" class="flow" hidden>
+    <h1>3D 에셋 제작 흐름도</h1>
+    <p class="sub">에셋 하나가 기획에서 완성까지 거치는 단계를 순서대로 정리합니다. 위에서 아래로 진행됩니다.</p>
+    <div class="ladder">
+      <p class="end">시작</p>
+      <div id="list-asset"></div>
+      <p class="end">완성</p>
+    </div>
+  </section>
 </main>
 <script>
 {
-/* 새 자료는 여기 한 줄 추가. level: 1 기초 · 2 중급 · 3 심화 (같은 레벨은 order가 클수록 위) */
-const L=[
+/* ── 새 자료는 해당 배열에 한 줄 추가 ──
+   블렌더: level 1 기초 · 2 중급 · 3 심화 (같은 레벨은 order가 클수록 위)
+   3D 에셋 흐름도: step 순서대로 위→아래 (step 1이 맨 위) */
+const BLENDER=[
   {f:"blender-pants-steps.html",t:"블렌더 바지, 클로스로 한 번에",d:"평면 하나로 클로스 시뮬레이션 바지 만들기 · 12단계",level:3,order:1},
   {f:"blender-shading-checklist.html",t:"면을 만든 뒤 셰이딩이 깨질 때 체크리스트",d:"검게 찌그러진 자국 점검 5가지 · 중복 점 · 뒤집힌 면 · 내부 면 · 겹친 면 · 엔곤",level:2,order:1},
   {f:"blender-dissolve-edges.html",t:"대각선만 지우기, Dissolve Edges",d:"면은 남기고 선만 녹이기 · Delete와 차이 · Tris to Quads",level:1,order:1}
 ];
-const name={1:["base","기초"],2:["mid","중급"],3:["adv","심화"]};
+const ASSET=[
+  /* 예: {f:"asset-01-concept.html",t:"기획 · 레퍼런스",d:"...",step:1}, */
+];
+
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-L.sort((a,b)=>b.level-a.level||b.order-a.order);
-document.getElementById("list").innerHTML=L.map(x=>`<a class="card" href="${esc(x.f)}"><b><span class="lv ${name[x.level][0]}">${name[x.level][1]}</span>${esc(x.t)}</b><span>${esc(x.d)}</span></a>`).join("");
+const card=(x,badge)=>`<a class="card" href="${esc(x.f)}"><b>${badge}${esc(x.t)}</b><span>${esc(x.d)}</span></a>`;
+
+const lvName={1:["base","기초"],2:["mid","중급"],3:["adv","심화"]};
+BLENDER.sort((a,b)=>b.level-a.level||b.order-a.order);
+document.getElementById("list-blender").innerHTML=
+  BLENDER.map(x=>card(x,`<span class="lv ${lvName[x.level][0]}">${lvName[x.level][1]}</span>`)).join("");
+
+ASSET.sort((a,b)=>a.step-b.step);
+document.getElementById("list-asset").innerHTML=ASSET.length
+  ? ASSET.map(x=>card(x,`<span class="lv step">${String(x.step).padStart(2,"0")}</span>`)).join("")
+  : `<div class="empty">단계별 세부 내용을 준비하고 있습니다.</div>`;
+
+/* ── 탭: 주소 끝 #blender / #asset 으로 바로 열 수 있음 ── */
+const tabs=[...document.querySelectorAll('[role="tab"]')];
+function show(id,focus){
+  const t=tabs.find(b=>b.id==="tab-"+id)||tabs[0];
+  tabs.forEach(b=>{
+    const on=b===t;
+    b.setAttribute("aria-selected",on);
+    b.tabIndex=on?0:-1;
+    document.getElementById(b.getAttribute("aria-controls")).hidden=!on;
+  });
+  if(focus)t.focus();
+  return t.id.slice(4);
+}
+tabs.forEach((b,i)=>{
+  b.addEventListener("click",()=>{history.replaceState(null,"","#"+show(b.id.slice(4)))});
+  b.addEventListener("keydown",e=>{
+    const d={ArrowRight:1,ArrowLeft:-1}[e.key];
+    if(d===undefined)return;
+    e.preventDefault();
+    const n=tabs[(i+d+tabs.length)%tabs.length];
+    history.replaceState(null,"","#"+show(n.id.slice(4),true));
+  });
+});
+show(location.hash.slice(1));
+addEventListener("hashchange",()=>show(location.hash.slice(1)));
 }
 </script>
 </body>
