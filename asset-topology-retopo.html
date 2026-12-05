@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>토폴로지와 리토폴로지</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* 3D asset theme (light navy). Every mesh here is drawn from vertex/face data:
+   faces are coloured by side count (quad / tri / n-gon) and poles are found from vertex valence,
+   so the drawings check themselves. Orange = the thing to look at / cut lines. */
+:root{color-scheme:light;--bg:#eef3fb;--panel:#fff;--line:#c9d6ee;--ink:#1f2d4d;--mut:#5d6b8a;--navy:#2f4a7a;--blue:#3f73d9;--org:#ff8a1f;--grn:#3faa55;--red:#e2452f}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(14px,2.6vw,28px) max(4vw,14px)}
+header.band{padding-bottom:6px;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between}
+.back{font-size:14px;color:var(--mut);text-decoration:none}.back:hover{color:var(--blue)}
+h1{font-size:clamp(24px,3.4vw,38px);line-height:1.15;letter-spacing:-.02em;margin:2px 0 0}
+.sub{color:var(--mut);font-size:14px;margin:4px 0 0;max-width:66ch}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;background:var(--navy);color:#fff;margin-right:6px;vertical-align:3px}
+button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;min-height:38px;padding:0 13px;cursor:pointer}
+button:hover{border-color:var(--blue)}
+button:focus-visible,a:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+button.pri{background:var(--navy);border-color:var(--navy);color:#fff;font-weight:700}
+button[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+button:disabled{opacity:.4;cursor:default}
+.fsb{min-height:34px;padding:0 12px;font-size:14px}
+:fullscreen body{overflow-y:auto}
+.pfs .fsb{position:fixed;top:max(10px,env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));z-index:20;background:#fff}
+.toast{position:fixed;left:50%;top:40%;transform:translateX(-50%);z-index:21;background:#1f2d4de6;color:#fff;border-radius:12px;padding:12px 18px;font-size:15px;text-align:center;pointer-events:none}
+
+main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:start;padding-top:6px}
+@media(max-width:880px){main{grid-template-columns:minmax(0,1fr)}}
+.stage{background:#f8fbff;border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 2px 0 var(--line)}
+.stage svg{display:block;width:100%;height:auto;touch-action:manipulation}
+.stats{display:flex;flex-wrap:wrap;gap:6px 12px;padding:8px 12px;border-top:1px solid var(--line);font-size:12.5px;color:var(--mut);background:#fff}
+.stats b{color:var(--ink)}
+.stats .ok{color:var(--grn);font-weight:700}.stats .bad{color:var(--red);font-weight:700}
+.coach{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;box-shadow:0 2px 0 var(--line);display:grid;gap:10px}
+.chead{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center}
+.chead img{width:52px}
+.num{font:700 13px "JetBrains Mono",monospace;color:var(--blue)}
+.coach h2{font-size:21px;line-height:1.3;margin:0}
+.body p{margin:0 0 8px;font-size:15px}.body p:last-child{margin:0}
+.body ul{margin:0 0 6px;padding-left:20px;font-size:14.5px}
+.keys{display:grid;gap:7px}
+.kr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:14px}
+.kr>em{font-style:normal;font-size:12px;font-weight:700;color:#fff;background:var(--navy);border-radius:4px;padding:1px 7px;min-width:52px;text-align:center}
+kbd{display:inline-block;min-width:28px;padding:2px 8px;border:1px solid #9fb1d6;border-bottom-width:3px;border-radius:6px;background:#fff;font:700 13px "JetBrains Mono",monospace;text-align:center}
+.mp{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px}
+.mp i,.mp b{font-style:normal;font-size:13px;padding:1px 8px;border-radius:5px;background:#eef3fb;border:1px solid var(--line)}
+.mp b{background:#fff3e6;border-color:#ff9f43;color:#7a3d00}
+.mp s{text-decoration:none;color:var(--mut)}
+.ctl{display:flex;flex-wrap:wrap;gap:6px}
+.ctl button{min-height:34px;font-size:13.5px}
+.note{font-size:13px;color:var(--mut);background:#eef3fb;border-radius:8px;padding:8px 10px}
+.nav{display:flex;gap:8px}.nav button{flex:1}
+.strip{display:flex;flex-wrap:wrap;gap:6px}
+.strip button{min-height:30px;padding:0 9px;font-size:12.5px;color:var(--mut)}
+.strip button[aria-current]{border-color:var(--blue);color:var(--ink);font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--mut)}
+.legend span{display:flex;align-items:center;gap:5px}
+.legend i{width:16px;height:12px;border-radius:3px;border:1px solid #8aa0c8}
+.chk{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.chk label{display:flex;gap:8px;align-items:flex-start;font-size:14.5px;cursor:pointer}
+.chk input{margin-top:4px;width:18px;height:18px;accent-color:var(--navy)}
+.src{font-size:12px;color:var(--mut)}.src a{color:var(--mut)}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px;padding-top:4px}
+.notes div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;box-shadow:0 2px 0 var(--line)}
+.notes h3{font-size:15px;margin:0 0 6px;color:var(--navy)}
+.notes p{font-size:14px;margin:0;color:#33415f}
+/* svg */
+.f-q{fill:#eaf1ff}.f-t{fill:#ffe0d9}.f-n{fill:#ffd6e6}
+.f-hl{fill:#fff1dc}
+.e{stroke:#2f4a7a;stroke-width:1.6;stroke-linejoin:round}
+.e-bad{stroke:var(--red);stroke-width:2.2}
+.v{fill:#2f4a7a}
+.cut{stroke:var(--org);stroke-width:3.5;stroke-linecap:round;fill:none}
+.cutd{stroke:var(--org);stroke-width:3;stroke-dasharray:7 6;fill:none}
+.lbl{font:700 13px "Noto Sans KR",sans-serif;fill:var(--ink)}
+.lbm{font:500 12px "Noto Sans KR",sans-serif;fill:var(--mut)}
+.mono{font:700 12px "JetBrains Mono",monospace}
+.hit{stroke:transparent;stroke-width:14;cursor:pointer}
+.ln{stroke:#2f4a7a;stroke-width:1.6}
+.ln.on{stroke:var(--org);stroke-width:4.5}
+.ring{fill:var(--org);fill-opacity:.25}
+@keyframes draw{from{stroke-dashoffset:var(--L)}to{stroke-dashoffset:0}}
+.anim{stroke-dasharray:var(--L);animation:draw .7s ease-out both}
+@media(prefers-reduced-motion:reduce){.anim{animation:none}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div>
+    <a class="back" href="./#asset">← 3D 에셋 제작 흐름도</a>
+    <h1><span class="tag">모델링</span>토폴로지와 리토폴로지</h1>
+    <p class="sub">면을 어떤 선으로 나누느냐(토폴로지)와, 복잡한 하이폴리 위에 깨끗한 로우폴리를 다시 까는 작업(리토폴로지)을 벡터 그림으로 따라갑니다. 그림의 면은 <b>사각형=파랑, 삼각형=주황, N-gon=분홍</b>으로 자동 표시돼요.</p>
+  </div>
+  <button id="fs" class="fsb" hidden aria-label="전체화면 켜기">⛶ 전체화면</button>
+</header>
+
+<main class="band">
+  <div class="stage">
+    <svg id="sv" viewBox="0 0 600 460" role="img" aria-label="토폴로지 그림"></svg>
+    <div class="stats" id="stats"></div>
+  </div>
+  <section class="coach" aria-live="polite">
+    <div class="chead"><img src="img/mascot.svg" alt="" width="52" height="62"><div><div class="num" id="snum"></div><h2 id="stitle"></h2></div></div>
+    <div class="body" id="sbody"></div>
+    <div class="keys" id="skeys"></div>
+    <div class="ctl" id="sctl"></div>
+    <div class="nav"><button id="prev">이전</button><button class="pri" id="next">다음</button></div>
+    <div class="strip" id="strip"></div>
+  </section>
+</main>
+<div class="toast" id="toast" hidden>두 손가락을 오므리면<br>전체화면이 닫혀요</div>
+
+<section class="band notes">
+  <div><h3>흐름을 바꾸면 폴이 생긴다</h3><p>루프를 늘리거나 줄이거나 꺾으면 반드시 3개 또는 5개 선이 모이는 점(폴)이 생깁니다. 폴을 없앨 수는 없고, 눈에 덜 띄고 덜 휘는 곳으로 옮기는 게 실력입니다.</p></div>
+  <div><h3>삼각형이 무조건 나쁜 건 아니에요</h3><p>휘지 않는 평평한 곳이나 게임 엔진에 넣기 직전(트라이앵글화)은 괜찮습니다. 문제는 변형되는 부위와 서브디비전을 걸 곳입니다. 거기서는 사각형으로 흐름을 유지합니다.</p></div>
+  <div><h3>흐름도에서 이 단계</h3><p>캐릭터 흐름도의 <b>2-1 오가닉 › 리토폴로지</b>, <b>2-2 하드서피스 › 블로킹</b> 단계가 이 내용입니다. <a href="asset-character-flow.html">흐름도로 가기 →</a></p></div>
+  <p class="src" style="grid-column:1/-1">참고: Thomas Colin, <a href="https://www.youtube.com/shorts/gH1o-vKxGXM" rel="noopener">TOPOLOGY FUNDAMENTALS : Reroute, Reduce, Terminate Edge Loops</a> · <a href="https://docs.blender.org/manual/en/latest/modeling/meshes/tools/knife.html" rel="noopener">Blender 매뉴얼 Knife</a> · <a href="https://extensions.blender.org/add-ons/looptools/" rel="noopener">LoopTools 익스텐션</a>. 영상의 루프 배치는 모든 면이 사각형이 되도록 단순화해 다시 그렸습니다.</p>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const sv=$("sv"),touch=matchMedia("(pointer:coarse)").matches,still=matchMedia("(prefers-reduced-motion:reduce)").matches;
+
+/* ── mesh renderer: V = {name:[x,y]}, F = [[names...]] ── */
+function mesh(V,F,o={}){
+  const s=o.s||1,ox=o.x||0,oy=o.y||0,P=k=>{const p=V[k];return[ox+p[0]*s,oy+p[1]*s]};
+  const E=new Map(),deg={},st={q:0,t:0,n:0,N:0,Ep:0};
+  F.forEach(f=>f.forEach((a,i)=>{const b=f[(i+1)%f.length],k=a<b?a+"|"+b:b+"|"+a;E.set(k,(E.get(k)||0)+1)}));
+  for(const k of E.keys()){const[a,b]=k.split("|");(deg[a]=deg[a]||[]).push(k);(deg[b]=deg[b]||[]).push(k)}
+  let h="";
+  F.forEach((f,i)=>{const c=f.length===4?"q":f.length===3?"t":"n";st[c]++;
+    h+=`<polygon class="f-${(o.fhl&&o.fhl.includes(i))?"hl":c}" points="${f.map(P).join(" ")}"/>`});
+  F.forEach(f=>{if(f.length!==4)h+=`<polygon class="e e-bad" fill="none" points="${f.map(P).join(" ")}"/>`});
+  for(const k of E.keys()){const[a,b]=k.split("|"),A=P(a),B=P(b);h+=`<line class="e" x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}"/>`}
+  (o.hl||[]).forEach(([a,b])=>{const A=P(a),B=P(b);h+=`<line class="cut" x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}"/>`});
+  const poles=[];
+  for(const v in deg){const inner=deg[v].every(k=>E.get(k)===2);const d=deg[v].length;
+    const[x,y]=P(v);h+=`<circle class="v" cx="${x}" cy="${y}" r="${o.vr||2.6}"/>`;
+    if(o.poles!==false&&inner&&(d===3||d>=5)){poles.push(v);if(d===3)st.N++;else st.Ep++;
+      const col=d===3?"#3f73d9":"#ff8a1f";h+=`<circle cx="${x}" cy="${y}" r="9" fill="${col}" fill-opacity=".22" stroke="${col}" stroke-width="2"/><text x="${x+11}" y="${y-8}" class="mono" fill="${col}">${d===3?"N":"E"}·${d}</text>`}}
+  return{h,st};
+}
+function stats(list){
+  const t={q:0,t:0,n:0,N:0,Ep:0};list.forEach(s=>{for(const k in t)t[k]+=s[k]});
+  const ok=!t.t&&!t.n;
+  $("stats").innerHTML=`<span>사각형 <b>${t.q}</b></span><span>삼각형 <b>${t.t}</b></span><span>N-gon <b>${t.n}</b></span><span>폴 <b>${t.N+t.Ep}</b> (N·3선 ${t.N} / E·5선 ${t.Ep})</span><span class="${ok?"ok":"bad"}">${ok?"✓ 모두 사각형":"✕ 사각형이 아닌 면 있음"}</span>`;
+}
+const L=(x1,y1,x2,y2,c="cut",anim)=>{const len=Math.hypot(x2-x1,y2-y1).toFixed(0);return`<line class="${c}${anim?" anim":""}" style="--L:${len};animation-delay:${anim||0}s" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`};
+const T=(x,y,t,c="lbl",a="start")=>`<text x="${x}" y="${y}" class="${c}" text-anchor="${a}">${t}</text>`;
+const arrow=(x,y,len=46,lab)=>`<path d="M${x+6},${y} h${len} m-8,-6 l8,6 l-8,6" stroke="#ff8a1f" stroke-width="2.5" fill="none"/>${lab?T(x+len+12,y+4,lab,"lbm"):""}`;
+function grid(cols,rows,w,h){const V={},F=[];for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++)V[`g${i}_${j}`]=[i*w,j*h];for(let j=0;j<rows;j++)for(let i=0;i<cols;i++)F.push([`g${i}_${j}`,`g${i+1}_${j}`,`g${i+1}_${j+1}`,`g${i}_${j+1}`]);return{V,F}}
+
+/* ── the video's strip: 1 → 2 → 4 → 5 → 6, every face a quad ── */
+const SV={a0:[0,0],a1:[120,0],b0:[0,40],b1:[120,40],C1:[60,80],R1:[120,80],c0:[0,120],c1:[60,120],c2:[120,120],
+ d0:[0,160],d1:[60,160],d2:[120,160],P:[30,200],Mm:[60,200],Q:[90,200],e0:[0,240],e1:[30,240],e2:[60,240],e3:[90,240],e4:[120,240],
+ f0:[0,280],f1:[30,280],f2:[60,280],f3:[90,280],f4:[120,280],C2:[105,320],R2:[120,320],
+ g0:[0,360],g1:[30,360],g2:[60,360],g3:[90,360],g4:[105,360],g5:[120,360],h0:[0,400],h1:[30,400],h2:[60,400],h3:[90,400],h4:[105,400],h5:[120,400],
+ C3:[112.5,440],R3:[120,440],i0:[0,480],i1:[30,480],i2:[60,480],i3:[90,480],i4:[105,480],i5:[112.5,480],i6:[120,480],
+ j0:[0,520],j1:[30,520],j2:[60,520],j3:[90,520],j4:[105,520],j5:[112.5,520],j6:[120,520]};
+const SPACE={g:[0,24,48,72,96,120],h:[0,24,48,72,96,120],i:[0,20,40,60,80,100,120],j:[0,20,40,60,80,100,120],C2:96,C3:100};
+const SF=[["a0","a1","b1","b0"],["b0","b1","R1","C1"],["b0","C1","c1","c0"],["C1","R1","c2","c1"],["c0","c1","d1","d0"],["c1","c2","d2","d1"],
+ ["d0","d1","Mm","P"],["d1","d2","Q","Mm"],["d0","P","e1","e0"],["P","Mm","e2","e1"],["Mm","Q","e3","e2"],["Q","d2","e4","e3"],
+ ["e0","e1","f1","f0"],["e1","e2","f2","f1"],["e2","e3","f3","f2"],["e3","e4","f4","f3"],
+ ["f0","f1","g1","g0"],["f1","f2","g2","g1"],["f2","f3","g3","g2"],["f3","f4","R2","C2"],["f3","C2","g4","g3"],["C2","R2","g5","g4"],
+ ["g0","g1","h1","h0"],["g1","g2","h2","h1"],["g2","g3","h3","h2"],["g3","g4","h4","h3"],["g4","g5","h5","h4"],
+ ["h0","h1","i1","i0"],["h1","h2","i2","i1"],["h2","h3","i3","i2"],["h3","h4","i4","i3"],["h4","h5","R3","C3"],["h4","C3","i5","i4"],["C3","R3","i6","i5"],
+ ["i0","i1","j1","j0"],["i1","i2","j2","j1"],["i2","i3","j3","j2"],["i3","i4","j4","j3"],["i4","i5","j5","j4"],["i5","i6","j6","j5"]];
+function stripV(k){ /* k: 0 = as cut, 1 = after LoopTools Space */
+  const V={};for(const n in SV){let[x,y]=SV[n];const r=n[0],i=+n.slice(1);
+    if(SPACE[r]&&!isNaN(i)&&n.length<=2)x+=(SPACE[r][i]-x)*k;
+    if(n==="C2"||n==="C3")x+=(SPACE[n]-x)*k;V[n]=[x,y]}
+  return V;
+}
+
+/* ── steps ── */
+let si=0,sub=0,anim=0;
+const S=[
+{t:"토폴로지란?",
+ b:`<p>같은 모양이라도 면을 <b>어떤 선으로 나누느냐</b>가 토폴로지입니다. 왼쪽처럼 고른 사각형이 흐름을 따라 이어지면, 휘거나 서브디비전을 걸어도 매끈하게 따라옵니다.</p><p>오른쪽은 삼각형·N-gon이 섞여 있어 음영이 튀고, 루프를 한 번에 고를 수 없습니다.</p>`,
+ draw(){
+  const g=grid(4,4,46,46),b=grid(4,4,46,46);
+  const n=k=>k; b.F=b.F.filter((f,i)=>![5,6,8,15].includes(i));
+  b.F.push(["g1_1","g2_1","g3_1","g3_2","g2_2","g1_2"]);
+  b.F.push(["g0_2","g1_2","g1_3"],["g0_2","g1_3","g0_3"]);
+  b.V.c=[161,161];b.F.push(["g3_3","g4_3","c"],["g4_3","g4_4","c"],["g4_4","g3_4","c"],["g3_4","g3_3","c"]);
+  const A=mesh(g.V,g.F,{x:50,y:110,poles:false}),B=mesh(b.V,b.F,{x:345,y:110,poles:false});
+  sv.innerHTML=A.h+B.h+T(142,92,"좋은 토폴로지","lbl","middle")+T(437,92,"나쁜 토폴로지","lbl","middle")+T(142,325,"사각형 · 고른 크기 · 이어지는 루프","lbm","middle")+T(437,325,"N-gon(분홍) · 삼각형(주황) 섞임","lbm","middle")
+   +`<g transform="translate(150,370)">${legend()}</g>`;
+  stats([A.st,B.st]);
+ }},
+{t:"엣지 루프와 링",
+ b:`<p><b>엣지 루프</b>는 사각형을 가로질러 끊기지 않고 이어지는 선의 줄입니다. 그림의 선을 눌러 보세요. 같은 줄 전체가 켜집니다.</p><p>캐릭터에서는 눈·입 둘레, 관절을 감싸는 루프가 변형을 결정합니다.</p>`,
+ keys:`<div class="kr"><em>루프 선택</em>편집 모드 <kbd>2</kbd> 엣지 → <kbd>Alt</kbd>+클릭</div><div class="kr"><em>링 선택</em><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+클릭 (나란한 가로대들)</div><div class="kr"><em>메뉴</em><span class="mp"><i>Select</i><s>›</s><i>Select Loops</i><s>›</s><b>Edge Loops</b></span></div>`,
+ draw(){
+  const C=7,R=5,w=62,h=62,ox=83,oy=60;let s="";
+  for(let j=0;j<=R;j++)s+=`<line class="ln" data-l="h${j}" x1="${ox}" y1="${oy+j*h}" x2="${ox+C*w}" y2="${oy+j*h}"/><line class="hit" data-l="h${j}" x1="${ox}" y1="${oy+j*h}" x2="${ox+C*w}" y2="${oy+j*h}"/>`;
+  for(let i=0;i<=C;i++)s+=`<line class="ln" data-l="v${i}" x1="${ox+i*w}" y1="${oy}" x2="${ox+i*w}" y2="${oy+R*h}"/><line class="hit" data-l="v${i}" x1="${ox+i*w}" y1="${oy}" x2="${ox+i*w}" y2="${oy+R*h}"/>`;
+  sv.innerHTML=`<rect x="${ox}" y="${oy}" width="${C*w}" height="${R*h}" class="f-q"/>`+s+T(300,42,"선을 눌러 보세요 (Alt+클릭과 같은 결과)","lbm","middle")+`<g id="lp"></g>`;
+  const pick=l=>{sv.querySelectorAll(".ln").forEach(x=>x.classList.toggle("on",x.dataset.l===l));
+    $("lp").innerHTML=T(300,oy+R*h+34,l[0]==="h"?`가로 루프 ${+l.slice(1)+1}번째 줄 · ${C}개 엣지`:`세로 루프 ${+l.slice(1)+1}번째 줄 · ${R}개 엣지`,"lbl","middle")};
+  sv.querySelectorAll(".hit").forEach(x=>{x.addEventListener("click",()=>pick(x.dataset.l));x.addEventListener("pointerenter",e=>{if(e.pointerType==="mouse")pick(x.dataset.l)})});
+  pick("h2");
+  $("stats").innerHTML=`<span>사각형 <b>${C*R}</b></span><span class="ok">✓ 모든 점이 4선 → 폴 없음, 루프가 끝까지 이어짐</span>`;
+ }},
+{t:"폴(Pole): 선이 3개·5개 모이는 점",
+ b:`<p>보통 점에는 선이 4개 모입니다. <b style="color:#3f73d9">3개</b>(N폴)나 <b style="color:#ff8a1f">5개</b>(E폴)가 모이면 폴이라 부르고, 루프가 거기서 방향을 바꿉니다.</p><ul><li>정육면체 모서리 = 3선 폴</li><li>팔이 몸통에서 갈라지는 곳 = 5선 폴</li></ul><p>폴 근처는 서브디비전 때 살짝 울퉁불퉁해지니, 평평하고 덜 휘는 곳에 둡니다.</p>`,
+ draw(){
+  const star=(n,cx,cy,id)=>{const V={[id]:[cx,cy]},F=[];for(let i=0;i<n;i++){const a=-Math.PI/2+i*2*Math.PI/n,b=a+Math.PI/n;V[id+"s"+i]=[cx+70*Math.cos(a),cy+70*Math.sin(a)];V[id+"d"+i]=[cx+105*Math.cos(b),cy+105*Math.sin(b)]}
+    for(let i=0;i<n;i++)F.push([id,id+"s"+i,id+"d"+i,id+"s"+((i+1)%n)]);return{V,F}};
+  const a=star(3,160,220,"A"),b=star(5,440,220,"B");
+  const A=mesh(a.V,a.F),B=mesh(b.V,b.F);
+  sv.innerHTML=A.h+B.h+T(160,370,"N폴 · 3선 (사각형 3개가 모임)","lbl","middle")+T(440,370,"E폴 · 5선 (사각형 5개가 모임)","lbl","middle")+T(300,48,"모든 면은 사각형이지만, 가운데 점의 선 개수가 4가 아님","lbm","middle");
+  stats([A.st,B.st]);
+ }},
+{t:"리라우트: 1줄 → 2줄 (칼로 자르기)",
+ b:`<p>영상의 첫 패턴입니다. 위는 1칸, 아래는 2칸이 되도록 칼(Knife)로 두 번 자릅니다. <b>다음 클릭</b>을 눌러 순서대로 따라가 보세요.</p><p>첫 번째 컷만 하면 아래쪽이 5각형(분홍)으로 남고, 두 번째 컷으로 사각형 3개가 됩니다. 옆으로 빠진 가로선이 <b>꺾인(리라우트된) 루프</b>입니다.</p>`,
+ keys:`<div class="kr"><em>칼</em>편집 모드 <kbd>K</kbd> → 점·선 위를 클릭해 잇고 → <kbd>Enter</kbd> 확정</div><div class="kr"><em>중점</em>선 위에서 <kbd>Shift</kbd>+클릭 = 그 선의 한가운데에 점 (블렌더 2.91 이후)</div><div class="kr"><em>취소</em><kbd>Esc</kbd> · 마지막 클릭 되돌리기 <kbd>Ctrl</kbd>+<kbd>Z</kbd></div>`,
+ ctl:`<button id="kprev">◀ 이전 클릭</button><button class="pri" id="knext">다음 클릭 ▶</button>`,
+ draw(){
+  const s=2.4,ox=156,oy=24,V={a0:[0,0],a1:[120,0],b0:[0,40],b1:[120,40],C1:[60,80],R1:[120,80],c0:[0,120],c1:[60,120],c2:[120,120],x0:[0,160],x1:[120,160],x2:[60,160]};
+  const P=k=>[ox+V[k][0]*s,oy+V[k][1]*s];
+  const phases=[
+   {F:[["a0","a1","b1","b0"],["b0","b1","c2","c0"],["c0","c2","x1","x0"]],cut:[],say:"시작: 가로선 하나로 나뉜 띠"},
+   {F:[["a0","a1","b1","b0"],["b0","b1","c2","c0"],["c0","c2","x1","x0"]],cut:[["b0","C1"]],say:"① K → 왼쪽 점 클릭 → 면 가운데 클릭"},
+   {F:[["a0","a1","b1","b0"],["b0","b1","c2","c0"],["c0","c2","x1","x0"]],cut:[["b0","C1"],["C1","R1"]],say:"② 오른쪽 선 위 클릭 → Enter"},
+   {F:[["a0","a1","b1","b0"],["b0","b1","R1","C1"],["b0","C1","R1","c2","c0"],["c0","c2","x1","x0"]],cut:[],say:"첫 컷 결과: 아래가 5각형 (N-gon)"},
+   {F:[["a0","a1","b1","b0"],["b0","b1","R1","C1"],["b0","C1","R1","c2","c0"],["c0","c2","x1","x0"]],cut:[["C1","x2"]],say:"③ K → 가운데 점 → 맨 아래 선에서 Shift+클릭(중점) → Enter",mid:1},
+   {F:[["a0","a1","b1","b0"],["b0","b1","R1","C1"],["b0","C1","c1","c0"],["C1","R1","c2","c1"],["c0","c1","x2","x0"],["c1","c2","x1","x2"]],cut:[],say:"완성: 위 1칸 → 아래 2칸, 모두 사각형"}
+  ];
+  const ph=phases[Math.min(sub,phases.length-1)];
+  const M=mesh(V,ph.F,{s,x:ox,y:oy});
+  let h=M.h;
+  ph.cut.forEach(([a,b],i)=>{const A=P(a),B=P(b);h+=L(A[0],A[1],B[0],B[1],"cut",i===ph.cut.length-1?.01:0)});
+  const marks={1:["b0","C1"],2:["b0","C1","R1"],4:["C1","x2"]}[sub]||[];
+  marks.forEach((k,i)=>{const[x,y]=P(k);h+=`<circle cx="${x}" cy="${y}" r="13" fill="#ff8a1f"/><text x="${x}" y="${y+4.5}" text-anchor="middle" class="mono" fill="#fff">${i+1}</text>`});
+  if(ph.mid){const[x,y]=P("x2");h+=T(x+18,y-10,"Shift = 중점 스냅","lbl")}
+  if(sub>=5){const[x,y]=P("R1");h+=arrow(x,y,30,"꺾인 루프");h+=T(x+48,y+22,"옆으로 나감","lbm")}
+  h+=T(300,452,ph.say,"lbl","middle");
+  sv.innerHTML=h;stats([M.st]);
+  $("kprev").disabled=sub===0;$("knext").disabled=sub>=5;
+  $("kprev").onclick=()=>{sub--;S[si].draw()};$("knext").onclick=()=>{sub++;S[si].draw()};
+ }},
+{t:"늘리기: 2줄 → 4줄",
+ b:`<p>1→2 패턴을 <b>좌우 대칭으로 두 번</b> 놓으면 2칸이 4칸이 됩니다. 이번에는 꺾인 루프가 옆으로 새지 않고 가운데에서 만나 닫혀요.</p><p>대신 양쪽에 3선 폴(N)이 하나씩 생깁니다.</p>`,
+ keys:`<div class="kr"><em>칼</em><kbd>K</kbd> 왼쪽 위 점 → 면 안 → 가운데 세로선 클릭 → <kbd>Enter</kbd>, 오른쪽도 대칭으로</div><div class="kr"><em>중점</em>아래 선을 나눌 때 <kbd>Shift</kbd>+클릭</div>`,
+ draw(){
+  const V={},F=[];const pick=["c0","c1","c2","d0","d1","d2","P","Mm","Q","e0","e1","e2","e3","e4","f0","f1","f2","f3","f4"];pick.forEach(k=>V[k]=SV[k]);
+  F.push(["c0","c1","d1","d0"],["c1","c2","d2","d1"],["d0","d1","Mm","P"],["d1","d2","Q","Mm"],["d0","P","e1","e0"],["P","Mm","e2","e1"],["Mm","Q","e3","e2"],["Q","d2","e4","e3"],["e0","e1","f1","f0"],["e1","e2","f2","f1"],["e2","e3","f3","f2"],["e3","e4","f4","f3"]);
+  const s=2.4,ox=156,oy=-260;const M=mesh(V,F,{s,x:ox,y:oy});
+  const y=v=>oy+v*s,x=v=>ox+v*s;
+  sv.innerHTML=M.h+`<line x1="${x(60)}" y1="${y(118)}" x2="${x(60)}" y2="${y(285)}" stroke="#ff8a1f" stroke-width="2" stroke-dasharray="5 5"/>`+T(x(60),y(112),"대칭선","lbm","middle")
+   +T(x(126),y(144),"2칸","lbl")+T(x(126),y(262),"4칸","lbl")+T(300,450,"주황 점선을 기준으로 1→2 패턴이 거울처럼 두 번","lbm","middle");
+  stats([M.st]);
+ }},
+{t:"영상 따라가기: 1 → 2 → 4 → 5 → 6",
+ b:`<p>영상처럼 한 줄짜리 띠를 아래로 내려가며 칸을 늘립니다. 버튼을 눌러 단계를 하나씩 쌓아 보세요.</p><ul><li>1→2, 4→5, 5→6: 한 칸에만 1→2 패턴, 늘어난 루프는 <b>옆으로</b> 빠짐</li><li>2→4: 대칭 두 번, 루프가 가운데서 닫힘</li></ul><p>실제 모델에서는 옆으로 빠진 루프가 이웃 면으로 이어집니다.</p>`,
+ ctl:`<button data-u="0">1칸</button><button data-u="1">1→2</button><button data-u="2">2→4</button><button data-u="3">4→5</button><button data-u="4">5→6</button>`,
+ draw(){
+  const lim=[40,160,280,400,520][Math.min(sub,4)];
+  const V=stripV(0),F=SF.filter(f=>f.every(k=>V[k][1]<=lim));
+  const s=.82,ox=250,oy=12;const M=mesh(V,F,{s,x:ox,y:oy,vr:2});
+  let h=M.h;const y=v=>oy+v*s,x=v=>ox+v*s;
+  [[20,"1칸"],[140,"2칸"],[260,"4칸"],[380,"5칸"],[500,"6칸"]].forEach(([yy,t])=>{if(yy<lim)h+=T(x(-12),y(yy)+4,t,"lbl","end")});
+  [["R1",1],["R2",3],["R3",4]].forEach(([k,u])=>{if(sub>=u)h+=arrow(x(120),y(SV[k][1]),34,"루프가 옆으로")});
+  sv.innerHTML=h;stats([M.st]);
+  $("sctl").querySelectorAll("button").forEach(b=>{b.setAttribute("aria-pressed",+b.dataset.u===sub);b.onclick=()=>{sub=+b.dataset.u;S[si].draw()}});
+ }},
+{t:"간격 고르게: LoopTools › Space",
+ b:`<p>칸을 늘리고 나면 아래쪽 간격이 들쭉날쭉합니다(5칸, 6칸 줄). 가로 루프를 고르고 <b>Space</b>를 쓰면 점들이 같은 간격으로 퍼집니다.</p><p>LoopTools는 블렌더 4.2부터 기본 포함이 아니라 익스텐션으로 설치합니다.</p>`,
+ keys:`<div class="kr"><em>설치</em><span class="mp"><i>Edit</i><s>›</s><i>Preferences</i><s>›</s><i>Get Extensions</i><s>›</s><b>LoopTools</b></span> Install</div><div class="kr"><em>실행</em>루프 <kbd>Alt</kbd>+클릭 → 우클릭 <span class="mp"><i>LoopTools</i><s>›</s><b>Space</b></span></div>`,
+ ctl:`<button class="pri" id="spc">Space 적용</button><button id="spr">되돌리기</button>`,
+ draw(){
+  const k=anim,V=stripV(k);const F=SF.filter(f=>f.every(n=>V[n][1]>=240));
+  const s=1.25,ox=225,oy=-290;const M=mesh(V,F,{s,x:ox,y:oy,vr:2.2});
+  const y=v=>oy+v*s;let h=M.h;
+  if(k<1)[360,400,480,520].forEach(r=>{h+=`<line x1="${ox-8}" y1="${y(r)}" x2="${ox+150*s}" y2="${y(r)}" stroke="#ff8a1f" stroke-width="5" stroke-opacity=".35"/>`});
+  h+=T(300,450,k<1?"주황 줄 = 고를 루프 · 간격이 제각각":"같은 간격으로 정리됨","lbl","middle");
+  sv.innerHTML=h;stats([M.st]);
+  const run=to=>{if(still){anim=to;S[si].draw();return}const from=anim,t0=performance.now();const f=t=>{const p=Math.min(1,(t-t0)/600);anim=from+(to-from)*(1-(1-p)**3);S[si].draw();if(p<1&&si===6)requestAnimationFrame(f)};requestAnimationFrame(f)};
+  $("spc").onclick=()=>run(1);$("spr").onclick=()=>run(0);$("spc").disabled=k>=1;$("spr").disabled=k<=0;
+ }},
+{t:"줄이기·끝내기: 3 → 1, U자 루프",
+ b:`<p>반대로 칸을 줄이는 대표 패턴입니다. 위 3칸이 아래 1칸으로, 모두 사각형인 채로 모입니다.</p><p>주황 선을 보세요. 위에서 내려온 두 루프가 <b>U자로 이어져 끝납니다</b>. 이게 루프를 "끝내는(terminate)" 방법입니다. 아래에서 위로 읽으면 늘리기가 됩니다.</p>`,
+ draw(){
+  const V={t0:[0,0],t1:[40,0],t2:[80,0],t3:[120,0],u0:[0,40],u1:[40,40],u2:[80,40],u3:[120,40],a:[40,90],b:[80,90],w0:[0,160],w1:[120,160],z0:[0,200],z1:[120,200]};
+  const F=[["t0","t1","u1","u0"],["t1","t2","u2","u1"],["t2","t3","u3","u2"],["u1","u2","b","a"],["u0","u1","a","w0"],["u2","u3","w1","b"],["w0","a","b","w1"],["w0","w1","z1","z0"]];
+  const s=2,ox=180,oy=20;const M=mesh(V,F,{s,x:ox,y:oy,hl:[["t1","u1"],["u1","a"],["a","b"],["b","u2"],["u2","t2"]]});
+  sv.innerHTML=M.h+T(ox+250,oy+44,"3칸","lbl")+T(ox+250,oy+364,"1칸","lbl")+T(300,446,"주황 = 두 루프가 U자로 만나 끝나는 길","lbm","middle");
+  stats([M.st]);
+ }},
+{t:"리토폴로지란?",
+ b:`<p>스컬프트나 AI로 만든 하이폴리는 면이 수십만 개에 흐름이 엉켜 있습니다. 그 표면 위에 <b>깨끗한 사각형 로우폴리를 새로 까는 작업</b>이 리토폴로지입니다.</p><ul><li>애니메이션: 루프가 관절·표정을 따라 휘어짐</li><li>UV·텍스처: 펼치기 쉬움</li><li>베이킹: 하이폴리 디테일은 노멀 맵으로 옮김</li><li>게임: 면 수가 가벼움</li></ul>`,
+ ctl:`<button data-u="0">하이폴리</button><button data-u="1">로우폴리</button><button data-u="2">겹쳐 보기</button>`,
+ draw(){
+  const cx=300,cy=225,rx=170,ry=150;
+  const blob=`M${cx-rx},${cy} C${cx-rx},${cy-ry*1.1} ${cx+rx},${cy-ry*1.1} ${cx+rx},${cy} C${cx+rx},${cy+ry*.9} ${cx+rx*.3},${cy+ry*1.15} ${cx},${cy+ry} C${cx-rx*.4},${cy+ry*1.1} ${cx-rx},${cy+ry*.8} ${cx-rx},${cy}Z`;
+  let hi="",rnd=7;const R=()=>(rnd=(rnd*9301+49297)%233280)/233280;
+  for(let j=0;j<26;j++)for(let i=0;i<30;i++){const x=cx-rx+i*12+R()*6,y=cy-ry+j*12+R()*6,x2=x+12,y2=y+12;hi+=`M${x},${y}L${x2},${y+R()*4}L${x+R()*4},${y2}Z`}
+  let lo="";for(let r=1;r<=4;r++)lo+=`<ellipse cx="${cx}" cy="${cy+8}" rx="${rx*r/4.3}" ry="${ry*r/4.3}" fill="none" class="e"/>`;
+  for(let i=0;i<16;i++){const a=i*Math.PI/8,x1=cx+rx/4.3*Math.cos(a),y1=cy+8+ry/4.3*Math.sin(a),x2=cx+rx*.93*Math.cos(a),y2=cy+8+ry*.93*Math.sin(a);lo+=`<line class="e" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`}
+  const show=sub;
+  sv.innerHTML=`<defs><clipPath id="bc"><path d="${blob}"/></clipPath></defs><path d="${blob}" fill="#dfe6f3" stroke="#2f4a7a" stroke-width="2"/>`
+   +(show!==1?`<path d="${hi}" clip-path="url(#bc)" fill="none" stroke="#7d8aa6" stroke-width=".6" opacity="${show===2?.5:1}"/>`:"")
+   +(show!==0?`<g clip-path="url(#bc)">${lo.replace(/class="e"/g,'class="e" style="stroke:#3f73d9;stroke-width:2.4"')}</g>`:"")
+   +T(300,40,["하이폴리: 면이 빽빽하고 흐름이 없음","로우폴리: 루프가 형태를 따라 감쌈","하이폴리 표면 위에 로우폴리를 얹는다"][show],"lbl","middle")
+   +T(300,444,"개념도 (실제 면 수와 다름)","lbm","middle");
+  $("stats").innerHTML=show===0?`<span>면 수 <b>수십만</b> · 삼각형 위주</span><span class="bad">애니메이션·UV에 불리</span>`:`<span>면 수 <b>수천</b> · 사각형 루프</span><span class="ok">✓ 변형·UV·베이킹에 유리</span>`;
+  $("sctl").querySelectorAll("button").forEach(b=>{b.setAttribute("aria-pressed",+b.dataset.u===sub);b.onclick=()=>{sub=+b.dataset.u;S[si].draw()}});
+ }},
+{t:"블렌더 리토폴로지 준비",
+ b:`<p>하이폴리 위에 새 메쉬를 만들고, 찍는 점이 하이폴리 표면에 붙도록 스냅을 켭니다. 그림의 주황 화살표가 누를 곳입니다.</p>`,
+ keys:`<div class="kr"><em>새 메쉬</em><kbd>Shift</kbd>+<kbd>A</kbd> › <span class="mp"><i>Mesh</i><s>›</s><b>Plane</b></span> → <kbd>Tab</kbd> 편집 모드</div>
+  <div class="kr"><em>①스냅</em>헤더 자석 켜기 <kbd>Shift</kbd>+<kbd>Tab</kbd> · 옆 메뉴 <span class="mp"><i>Snap To</i><s>›</s><b>Face Project</b></span></div>
+  <div class="kr"><em>②오버레이</em><span class="mp"><i>Overlays</i><s>›</s><b>Retopology</b></span> (3.5+) 하이폴리에 가려지지 않게</div>
+  <div class="kr"><em>③모디파이어</em><span class="mp"><b>Mirror</b></span> Clipping ✓ · <span class="mp"><b>Shrinkwrap</b></span> Target = 하이폴리</div>
+  <div class="kr"><em>찍기</em><kbd>E</kbd> 돌출 · <kbd>F</kbd> 면 채우기 · 툴바 <span class="mp"><b>Poly Build</b></span></div>`,
+ draw(){
+  const box=(x,y,w,h,t,hi)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="${hi?"#fff3e6":"#3a3a3a"}" stroke="${hi?"#ff8a1f":"#555"}" stroke-width="${hi?2.5:1}"/><text x="${x+w/2}" y="${y+h/2+4.5}" text-anchor="middle" font-size="12.5" font-family="Noto Sans KR" fill="${hi?"#7a3d00":"#ddd"}">${t}</text>`;
+  const ar=(x1,y1,x2,y2,n)=>`<path d="M${x1},${y1} L${x2},${y2}" stroke="#ff8a1f" stroke-width="3" marker-end="url(#ah)"/><circle cx="${x1}" cy="${y1}" r="12" fill="#ff8a1f"/><text x="${x1}" y="${y1+4.5}" text-anchor="middle" class="mono" fill="#fff">${n}</text>`;
+  sv.innerHTML=`<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10z" fill="#ff8a1f"/></marker></defs>
+   <rect x="20" y="20" width="560" height="44" rx="6" fill="#2b2b2b"/>${box(32,30,72,24,"Edit Mode")}${box(112,30,50,24,"View")}${box(168,30,50,24,"Select")}${box(330,30,34,24,"🧲",1)}${box(368,30,104,24,"Face Project ▾",1)}${box(486,30,84,24,"Overlays ▾",1)}
+   <rect x="20" y="64" width="560" height="250" fill="#3d3d3d"/>
+   <path d="M150,290 C120,180 200,90 300,92 C400,94 470,180 440,290Z" fill="#8a8a8a" stroke="#666"/>
+   <g stroke="#6cc4ff" stroke-width="2" fill="#6cc4ff22"><path d="M250,150 h50 v40 h-50z M300,150 h50 v40 h-50z M250,190 h50 v40 h-50z"/></g><circle cx="350" cy="190" r="5" fill="#ffa64d"/>
+   <text x="300" y="306" text-anchor="middle" font-size="12" fill="#ccc" font-family="Noto Sans KR">회색 = 하이폴리 · 파랑 = 새로 찍는 로우폴리</text>
+   <rect x="400" y="330" width="180" height="114" rx="6" fill="#2b2b2b"/><text x="412" y="350" font-size="12" fill="#aaa" font-family="Noto Sans KR">Modifiers</text>
+   ${box(412,358,156,24,"Mirror · Clipping ✓",1)}${box(412,388,156,24,"Shrinkwrap · Target",1)}<text x="412" y="430" font-size="11" fill="#aaa" font-family="Noto Sans KR">Target = 하이폴리 오브젝트</text>
+   ${ar(300,110,345,62,1)}${ar(540,110,528,62,2)}${ar(330,400,405,372,3)}
+   <rect x="20" y="330" width="290" height="114" rx="6" fill="#fff" stroke="#c9d6ee"/><text x="34" y="354" class="lbl">스냅이 하는 일</text>
+   <text x="34" y="378" class="lbm">점을 옮기거나 돌출할 때</text><text x="34" y="398" class="lbm">마우스 아래 하이폴리 표면에 착 붙음.</text><text x="34" y="418" class="lbm">Shrinkwrap은 메쉬 전체를 표면에 붙임.</text>`;
+  $("stats").innerHTML=`<span>① 스냅 → ② 오버레이 → ③ 모디파이어 순서로 켜기</span>`;
+ }},
+{t:"리토폴 순서: 큰 루프부터",
+ b:`<p>얼굴이라면 <b>변형이 큰 곳의 둥근 루프</b>를 먼저 깔고, 그 사이를 사각형으로 잇습니다. 버튼으로 순서를 쌓아 보세요.</p><ul><li>눈·입은 동심원 루프</li><li>관절(팔꿈치·무릎)은 굽는 곳에 루프 3줄</li><li>폴은 볼·이마처럼 덜 휘는 곳으로</li></ul>`,
+ ctl:`<button data-u="0">① 눈 둘레</button><button data-u="1">② 입 둘레</button><button data-u="2">③ 코·볼 잇기</button><button data-u="3">④ 윤곽</button>`,
+ draw(){
+  const o="#3f73d9";const FACE="M300,40 C410,40 450,140 445,230 C440,330 380,420 300,425 C220,420 160,330 155,230 C150,140 190,40 300,40Z";let h=`<defs><clipPath id="fc"><path d="${FACE}"/></clipPath></defs><path d="${FACE}" fill="#fffaf7" stroke="#c9b8a8" stroke-width="2"/><g clip-path="url(#fc)">`;
+  const ring=(cx,cy,rx,ry,n,k=14,c=o)=>{let s="";for(let i=1;i<=n;i++)s+=`<ellipse cx="${cx}" cy="${cy}" rx="${rx+i*k}" ry="${ry+i*k*.7}" fill="none" stroke="${c}" stroke-width="2.2"/>`;return s};
+  h+=`<ellipse cx="245" cy="190" rx="22" ry="11" fill="#2f4a7a"/><ellipse cx="355" cy="190" rx="22" ry="11" fill="#2f4a7a"/><path d="M265,320 Q300,335 335,320" stroke="#c96a6a" stroke-width="4" fill="none"/>`;
+  if(sub>=0)h+=ring(245,190,20,8,3,9)+ring(355,190,20,8,3,9);
+  if(sub>=1)h+=ring(300,322,32,6,3);
+  if(sub>=2)h+=`<g stroke="${o}" stroke-width="2.2" fill="none"><path d="M300,205 C292,240 285,270 300,285 C315,270 308,240 300,205"/><path d="M262,236 C268,270 262,300 254,330"/><path d="M338,236 C332,270 338,300 346,330"/><path d="M300,150 V205"/><path d="M215,226 C230,260 240,300 238,340"/><path d="M385,226 C370,260 360,300 362,340"/></g><circle cx="215" cy="262" r="8" fill="#ff8a1f" fill-opacity=".3" stroke="#ff8a1f" stroke-width="2"/><circle cx="385" cy="262" r="8" fill="#ff8a1f" fill-opacity=".3" stroke="#ff8a1f" stroke-width="2"/>`;
+  if(sub>=3)h+=`<g stroke="${o}" stroke-width="2.2" fill="none"><path d="M300,52 C400,52 436,145 432,230 C428,325 372,410 300,414 C228,410 172,325 168,230 C164,145 200,52 300,52Z"/><path d="M180,140 C240,120 360,120 420,140"/><path d="M185,380 C250,400 350,400 415,380"/></g>`;
+  h+="</g>";
+  h+=T(300,450,["눈: 동심원 루프 3줄 (깜빡임·주름)","입: 동심원 루프 3줄 (말하기·표정)","사이를 잇기 · 주황 = 폴을 볼에 둠","얼굴 윤곽 루프로 마무리 (개념도)"][sub],"lbl","middle");
+  sv.innerHTML=h;$("stats").innerHTML=`<span>개념도: 실제 얼굴 토폴로지는 더 촘촘합니다</span>`;
+  $("sctl").querySelectorAll("button").forEach(b=>{b.setAttribute("aria-pressed",+b.dataset.u<=sub);b.onclick=()=>{sub=+b.dataset.u;S[si].draw()}});
+ }},
+{t:"체크리스트",
+ b:`<p>리토폴을 마치기 전에 확인하세요. 체크는 이 기기에 저장됩니다.</p><ul class="chk" id="chk"></ul>`,
+ draw(){
+  const items=["변형되는 부위에 삼각형·N-gon이 없다 (Select › Select All by Trait › Faces by Sides)","폴(3선·5선)이 덜 휘는 곳에 있다","눈·입은 동심원, 관절은 루프 3줄","면 크기가 고르다 (필요하면 LoopTools › Space / Relax)","하이폴리 실루엣을 따라간다 (Shrinkwrap으로 붙였다)","대칭 경계의 점이 가운데에 붙어 있다 (Mirror Clipping)"];
+  let ck=[];try{ck=JSON.parse(localStorage.getItem("btopo")||"[]")}catch(e){}
+  $("chk").innerHTML=items.map((t,i)=>`<li><label><input type="checkbox" data-i="${i}" ${ck.includes(i)?"checked":""}>${t}</label></li>`).join("");
+  const upd=()=>{const n=$("chk").querySelectorAll("input:checked").length;$("stats").innerHTML=`<span>체크 <b>${n} / ${items.length}</b></span>${n===items.length?'<span class="ok">✓ 리토폴 완료, 다음은 UV</span>':""}`;
+    sv.innerHTML=`<circle cx="300" cy="215" r="120" fill="none" stroke="#c9d6ee" stroke-width="22"/><circle cx="300" cy="215" r="120" fill="none" stroke="#3faa55" stroke-width="22" stroke-dasharray="${754*n/items.length} 754" transform="rotate(-90 300 215)" stroke-linecap="round"/>`+T(300,226,`${n} / ${items.length}`,"lbl","middle").replace('class="lbl"','class="lbl" style="font-size:34px"')+T(300,380,n===items.length?"다음 단계: UV 펼치기 →":"남은 항목을 확인하세요","lbm","middle")};
+  $("chk").onchange=()=>{const a=[...$("chk").querySelectorAll("input:checked")].map(x=>+x.dataset.i);try{localStorage.setItem("btopo",JSON.stringify(a))}catch(e){}upd()};
+  upd();
+ }}
+];
+function legend(){return`<rect x="0" y="0" width="16" height="12" class="f-q" stroke="#8aa0c8"/><text x="22" y="11" class="lbm">사각형</text><rect x="90" y="0" width="16" height="12" class="f-t" stroke="#8aa0c8"/><text x="112" y="11" class="lbm">삼각형</text><rect x="180" y="0" width="16" height="12" class="f-n" stroke="#8aa0c8"/><text x="202" y="11" class="lbm">N-gon</text>`}
+
+$("strip").innerHTML=S.map((s,i)=>`<button data-i="${i}">${i+1}. ${s.t.split(/[:：]/)[0].replace(/\?$/,"")}</button>`).join("");
+$("strip").onclick=e=>{const b=e.target.closest("button");if(b)go(+b.dataset.i)};
+$("prev").onclick=()=>go(si-1);$("next").onclick=()=>go(si+1);
+function go(i){si=Math.max(0,Math.min(S.length-1,i));sub=0;anim=0;render()}
+function render(){
+  const s=S[si];
+  $("snum").textContent=`${si+1} / ${S.length}`;$("stitle").textContent=s.t;$("sbody").innerHTML=s.b;
+  $("skeys").innerHTML=s.keys||"";$("skeys").hidden=!s.keys;$("sctl").innerHTML=s.ctl||"";$("sctl").hidden=!s.ctl;
+  $("prev").disabled=si===0;$("next").disabled=si===S.length-1;
+  [...$("strip").children].forEach((b,i)=>{if(i===si)b.setAttribute("aria-current","step");else b.removeAttribute("aria-current")});
+  s.draw();
+}
+document.addEventListener("keydown",e=>{if(e.target.closest("input"))return;if(e.key==="ArrowRight"){go(si+1)}else if(e.key==="ArrowLeft"){go(si-1)}});
+
+/* fullscreen: native API, or ask the embedding blog to stretch the iframe (iPhone) */
+const fsb=$("fs"),de=document.documentElement,inFrame=window.parent!==window;
+const nativeOK=!!(document.fullscreenEnabled||document.webkitFullscreenEnabled);
+let pseudo=false;
+const fsOn=()=>pseudo||!!(document.fullscreenElement||document.webkitFullscreenElement);
+if(nativeOK||inFrame)fsb.hidden=false;
+const tell=on=>{try{window.parent.postMessage({type:"bpants-fs",on},"*")}catch(e){}};
+const enterFs=()=>{
+  if(nativeOK){try{const p=(de.requestFullscreen||de.webkitRequestFullscreen).call(de);if(p&&p.catch)p.catch(()=>{if(inFrame){pseudo=true;tell(true);fsSync()}});return}catch(e){}}
+  if(inFrame){pseudo=true;tell(true);fsSync()}
+};
+const exitFs=()=>{if(pseudo){pseudo=false;tell(false);fsSync();return}try{(document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch(e){}};
+fsb.onclick=()=>fsOn()?exitFs():enterFs();
+const toast=$("toast");let tt=0;
+const fsSync=()=>{const on=fsOn();de.classList.toggle("pfs",on);
+  fsb.textContent=on?"✕ 닫기":"⛶ 전체화면";fsb.setAttribute("aria-label",on?"전체화면 끄기":"전체화면 켜기");
+  if(on&&touch){toast.hidden=false;clearTimeout(tt);tt=setTimeout(()=>toast.hidden=true,2600)}else toast.hidden=true};
+document.addEventListener("fullscreenchange",fsSync);document.addEventListener("webkitfullscreenchange",fsSync);
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&pseudo){e.preventDefault();exitFs()}},true);
+const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+let p0=0;
+document.addEventListener("touchstart",e=>{p0=(fsOn()&&e.touches.length===2)?dist(e.touches):0},{passive:true});
+document.addEventListener("touchmove",e=>{if(!fsOn()||e.touches.length!==2)return;e.preventDefault();if(p0&&dist(e.touches)<p0*0.6){p0=0;exitFs()}},{passive:false});
+document.addEventListener("touchend",()=>{p0=0},{passive:true});
+document.addEventListener("gesturestart",e=>{if(fsOn())e.preventDefault()});
+if(inFrame){
+  const postH=()=>{if(pseudo)return;try{window.parent.postMessage({type:"bpants-height",h:Math.ceil(document.body.getBoundingClientRect().height)},"*")}catch(e){}};
+  new ResizeObserver(postH).observe(document.body);addEventListener("load",postH);
+}
+render();
+}
+</script>
+</body>
+</html>
