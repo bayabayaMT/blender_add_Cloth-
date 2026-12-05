@@ -33,7 +33,13 @@ button:disabled{opacity:.4;cursor:default}
 
 main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:start;padding-top:6px}
 @media(max-width:880px){main{grid-template-columns:minmax(0,1fr)}}
-.stage{background:#f8fbff;border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 2px 0 var(--line)}
+.stage{background:radial-gradient(ellipse 75% 60% at 50% 46%,#4a4a4a,#303030 70%,#262626);border:1px solid #1c1c1c;border-radius:12px;overflow:hidden;box-shadow:0 2px 0 var(--line)}
+.vph{display:flex;align-items:center;gap:6px;padding:5px 8px;background:#303030;border-bottom:1px solid #1c1c1c;font:12px/1 system-ui,sans-serif;color:#d6d6d6;overflow:hidden;white-space:nowrap}
+.vph .md{background:#3d3d3d;border:1px solid #4a4a4a;border-radius:4px;padding:4px 8px}
+.vph .sm{display:inline-flex;border:1px solid #4a4a4a;border-radius:4px;overflow:hidden}
+.vph .sm i{display:grid;place-items:center;width:24px;height:20px;background:#3d3d3d;border-right:1px solid #2a2a2a}
+.vph .sm i:last-child{border:0}.vph .sm i.on{background:#4772b3}
+.vph .tl{margin-left:auto;color:#9a9a9a}.vph .tl b{color:#e8e8e8;font-weight:600}
 .stage svg{display:block;width:100%;height:auto;touch-action:manipulation}
 .stats{display:flex;flex-wrap:wrap;gap:6px 12px;padding:8px 12px;border-top:1px solid var(--line);font-size:12.5px;color:var(--mut);background:#fff}
 .stats b{color:var(--ink)}
@@ -72,18 +78,18 @@ kbd{display:inline-block;min-width:28px;padding:2px 8px;border:1px solid #9fb1d6
 .notes h3{font-size:15px;margin:0 0 6px;color:var(--navy)}
 .notes p{font-size:14px;margin:0;color:#33415f}
 /* svg */
-.f-q{fill:#eaf1ff}.f-t{fill:#ffe0d9}.f-n{fill:#ffd6e6}
-.f-hl{fill:#fff1dc}
-.e{stroke:#2f4a7a;stroke-width:1.6;stroke-linejoin:round}
-.e-bad{stroke:var(--red);stroke-width:2.2}
-.v{fill:#2f4a7a}
+.f-q{fill:#a9a9b0}.f-t{fill:#d9a48f}.f-n{fill:#d79ab8}
+.f-hl{fill:#c9b28a}
+.e{stroke:#141414;stroke-width:1.1;stroke-linejoin:round}
+.e-bad{stroke:#ff5a5a;stroke-width:2.2}
+.v{fill:#000}
 .cut{stroke:var(--org);stroke-width:3.5;stroke-linecap:round;fill:none}
 .cutd{stroke:var(--org);stroke-width:3;stroke-dasharray:7 6;fill:none}
-.lbl{font:700 13px "Noto Sans KR",sans-serif;fill:var(--ink)}
-.lbm{font:500 12px "Noto Sans KR",sans-serif;fill:var(--mut)}
+.lbl{font:700 13px "Noto Sans KR",sans-serif;fill:#ececec}
+.lbm{font:500 12px "Noto Sans KR",sans-serif;fill:#b9b9b9}
 .mono{font:700 12px "JetBrains Mono",monospace}
 .hit{stroke:transparent;stroke-width:14;cursor:pointer}
-.ln{stroke:#2f4a7a;stroke-width:1.6}
+.ln{stroke:#141414;stroke-width:1.2}
 .ln.on{stroke:var(--org);stroke-width:4.5}
 .ring{fill:var(--org);fill-opacity:.25}
 @keyframes draw{from{stroke-dashoffset:var(--L)}to{stroke-dashoffset:0}}
@@ -96,13 +102,14 @@ kbd{display:inline-block;min-width:28px;padding:2px 8px;border:1px solid #9fb1d6
   <div>
     <a class="back" href="./#asset">← 3D 에셋 제작 흐름도</a>
     <h1><span class="tag">모델링</span>토폴로지와 리토폴로지</h1>
-    <p class="sub">면을 어떤 선으로 나누느냐(토폴로지)와, 복잡한 하이폴리 위에 깨끗한 로우폴리를 다시 까는 작업(리토폴로지)을 벡터 그림으로 따라갑니다. 그림의 면은 <b>사각형=파랑, 삼각형=주황, N-gon=분홍</b>으로 자동 표시돼요.</p>
+    <p class="sub">면을 어떤 선으로 나누느냐(토폴로지)와, 복잡한 하이폴리 위에 깨끗한 로우폴리를 다시 까는 작업(리토폴로지)을 벡터 그림으로 따라갑니다. 그림의 면은 <b>사각형=회색(블렌더 기본), 삼각형=주황, N-gon=분홍</b>으로 자동 표시돼요.</p>
   </div>
   <button id="fs" class="fsb" hidden aria-label="전체화면 켜기">⛶ 전체화면</button>
 </header>
 
 <main class="band">
   <div class="stage">
+    <div class="vph" aria-hidden="true"><span class="md">Edit Mode ▾</span><span class="sm" id="vsm"><i><svg width="12" height="12"><rect x="1.5" y="1.5" width="9" height="9" fill="none" stroke="#ddd"/><rect x="0" y="0" width="4" height="4" fill="#fff"/></svg></i><i><svg width="12" height="12"><rect x="1.5" y="1.5" width="9" height="9" fill="none" stroke="#888"/><path d="M1.5 1.5h9" stroke="#fff" stroke-width="2.4"/></svg></i><i><svg width="12" height="12"><rect x="1.5" y="1.5" width="9" height="9" fill="#ddd" fill-opacity=".5" stroke="#ddd"/></svg></i></span><span class="tl">도구 <b id="vtool">Select Box</b></span></div>
     <svg id="sv" viewBox="0 0 600 460" role="img" aria-label="토폴로지 그림"></svg>
     <div class="stats" id="stats"></div>
   </div>
@@ -121,7 +128,7 @@ kbd{display:inline-block;min-width:28px;padding:2px 8px;border:1px solid #9fb1d6
   <div><h3>흐름을 바꾸면 폴이 생긴다</h3><p>루프를 늘리거나 줄이거나 꺾으면 반드시 3개 또는 5개 선이 모이는 점(폴)이 생깁니다. 폴을 없앨 수는 없고, 눈에 덜 띄고 덜 휘는 곳으로 옮기는 게 실력입니다.</p></div>
   <div><h3>삼각형이 무조건 나쁜 건 아니에요</h3><p>휘지 않는 평평한 곳이나 게임 엔진에 넣기 직전(트라이앵글화)은 괜찮습니다. 문제는 변형되는 부위와 서브디비전을 걸 곳입니다. 거기서는 사각형으로 흐름을 유지합니다.</p></div>
   <div><h3>흐름도에서 이 단계</h3><p>캐릭터 흐름도의 <b>2-1 오가닉 › 리토폴로지</b>, <b>2-2 하드서피스 › 블로킹</b> 단계가 이 내용입니다. <a href="asset-character-flow.html">흐름도로 가기 →</a></p></div>
-  <p class="src" style="grid-column:1/-1">참고: Thomas Colin, <a href="https://www.youtube.com/shorts/gH1o-vKxGXM" rel="noopener">TOPOLOGY FUNDAMENTALS : Reroute, Reduce, Terminate Edge Loops</a> · <a href="https://docs.blender.org/manual/en/latest/modeling/meshes/tools/knife.html" rel="noopener">Blender 매뉴얼 Knife</a> · <a href="https://extensions.blender.org/add-ons/looptools/" rel="noopener">LoopTools 익스텐션</a>. 영상의 루프 배치는 모든 면이 사각형이 되도록 단순화해 다시 그렸습니다.</p>
+  <p class="src" style="grid-column:1/-1">참고: Thomas Colin, <a href="https://www.youtube.com/shorts/gH1o-vKxGXM" rel="noopener">TOPOLOGY FUNDAMENTALS : Reroute, Reduce, Terminate Edge Loops</a> · <a href="https://docs.blender.org/manual/en/latest/modeling/meshes/tools/knife.html" rel="noopener">Blender 매뉴얼 Knife</a> · <a href="https://extensions.blender.org/add-ons/looptools/" rel="noopener">LoopTools 익스텐션</a>. 1→2→4와 가운데 마름모(4→6), Space 두 번은 영상 0:09~0:47을 프레임 단위로 확인해 다시 그렸습니다. 내레이션의 "four to five, five to six"는 화면에 따로 나오지 않습니다.</p>
 </section>
 
 <script>
@@ -145,7 +152,7 @@ function mesh(V,F,o={}){
   for(const v in deg){const inner=deg[v].every(k=>E.get(k)===2);const d=deg[v].length;
     const[x,y]=P(v);h+=`<circle class="v" cx="${x}" cy="${y}" r="${o.vr||2.6}"/>`;
     if(o.poles!==false&&inner&&(d===3||d>=5)){poles.push(v);if(d===3)st.N++;else st.Ep++;
-      const col=d===3?"#3f73d9":"#ff8a1f";h+=`<circle cx="${x}" cy="${y}" r="9" fill="${col}" fill-opacity=".22" stroke="${col}" stroke-width="2"/><text x="${x+11}" y="${y-8}" class="mono" fill="${col}">${d===3?"N":"E"}·${d}</text>`}}
+      const col=d===3?"#2f6bff":"#ff8a1f";h+=`<circle cx="${x}" cy="${y}" r="9" fill="${col}" fill-opacity=".22" stroke="${col}" stroke-width="2"/><text x="${x+11}" y="${y-8}" class="mono" fill="${col}">${d===3?"N":"E"}·${d}</text>`}}
   return{h,st};
 }
 function stats(list){
@@ -158,26 +165,34 @@ const T=(x,y,t,c="lbl",a="start")=>`<text x="${x}" y="${y}" class="${c}" text-an
 const arrow=(x,y,len=46,lab)=>`<path d="M${x+6},${y} h${len} m-8,-6 l8,6 l-8,6" stroke="#ff8a1f" stroke-width="2.5" fill="none"/>${lab?T(x+len+12,y+4,lab,"lbm"):""}`;
 function grid(cols,rows,w,h){const V={},F=[];for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++)V[`g${i}_${j}`]=[i*w,j*h];for(let j=0;j<rows;j++)for(let i=0;i<cols;i++)F.push([`g${i}_${j}`,`g${i+1}_${j}`,`g${i+1}_${j+1}`,`g${i}_${j+1}`]);return{V,F}}
 
-/* ── the video's strip: 1 → 2 → 4 → 5 → 6, every face a quad ── */
-const SV={a0:[0,0],a1:[120,0],b0:[0,40],b1:[120,40],C1:[60,80],R1:[120,80],c0:[0,120],c1:[60,120],c2:[120,120],
- d0:[0,160],d1:[60,160],d2:[120,160],P:[30,200],Mm:[60,200],Q:[90,200],e0:[0,240],e1:[30,240],e2:[60,240],e3:[90,240],e4:[120,240],
- f0:[0,280],f1:[30,280],f2:[60,280],f3:[90,280],f4:[120,280],C2:[105,320],R2:[120,320],
- g0:[0,360],g1:[30,360],g2:[60,360],g3:[90,360],g4:[105,360],g5:[120,360],h0:[0,400],h1:[30,400],h2:[60,400],h3:[90,400],h4:[105,400],h5:[120,400],
- C3:[112.5,440],R3:[120,440],i0:[0,480],i1:[30,480],i2:[60,480],i3:[90,480],i4:[105,480],i5:[112.5,480],i6:[120,480],
- j0:[0,520],j1:[30,520],j2:[60,520],j3:[90,520],j4:[105,520],j5:[112.5,520],j6:[120,520]};
-const SPACE={g:[0,24,48,72,96,120],h:[0,24,48,72,96,120],i:[0,20,40,60,80,100,120],j:[0,20,40,60,80,100,120],C2:96,C3:100};
-const SF=[["a0","a1","b1","b0"],["b0","b1","R1","C1"],["b0","C1","c1","c0"],["C1","R1","c2","c1"],["c0","c1","d1","d0"],["c1","c2","d2","d1"],
- ["d0","d1","Mm","P"],["d1","d2","Q","Mm"],["d0","P","e1","e0"],["P","Mm","e2","e1"],["Mm","Q","e3","e2"],["Q","d2","e4","e3"],
- ["e0","e1","f1","f0"],["e1","e2","f2","f1"],["e2","e3","f3","f2"],["e3","e4","f4","f3"],
- ["f0","f1","g1","g0"],["f1","f2","g2","g1"],["f2","f3","g3","g2"],["f3","f4","R2","C2"],["f3","C2","g4","g3"],["C2","R2","g5","g4"],
- ["g0","g1","h1","h0"],["g1","g2","h2","h1"],["g2","g3","h3","h2"],["g3","g4","h4","h3"],["g4","g5","h5","h4"],
- ["h0","h1","i1","i0"],["h1","h2","i2","i1"],["h2","h3","i3","i2"],["h3","h4","i4","i3"],["h4","h5","R3","C3"],["h4","C3","i5","i4"],["C3","R3","i6","i5"],
- ["i0","i1","j1","j0"],["i1","i2","j2","j1"],["i2","i3","j3","j2"],["i3","i4","j4","j3"],["i4","i5","j5","j4"],["i5","i6","j6","j5"]];
-function stripV(k){ /* k: 0 = as cut, 1 = after LoopTools Space */
-  const V={};for(const n in SV){let[x,y]=SV[n];const r=n[0],i=+n.slice(1);
-    if(SPACE[r]&&!isNaN(i)&&n.length<=2)x+=(SPACE[r][i]-x)*k;
-    if(n==="C2"||n==="C3")x+=(SPACE[n]-x)*k;V[n]=[x,y]}
-  return V;
+/* ── the video's strip (0:09–0:47): 1 → 2 → 4, then the middle two columns 2 → 4 with a diamond (4 → 6 overall) ── */
+const SV={a0:[0,0],a1:[120,0],b0:[0,94],b1:[120,94],C1:[60,115],R1:[120,115],c0:[0,186],c1:[60,186],c2:[120,186],
+ P:[30,222],Mm:[60,222],Q:[90,222],e0:[0,267],e1:[30,267],e2:[60,267],e3:[90,267],e4:[120,267]};
+/* 0 top · 1 sliver under the reroute · 2,3 the two new columns · 4,5 2→4 diagonals · 6–9 four columns */
+const TOPF=[["a0","a1","b1","b0"],["b0","b1","R1","C1"],["b0","C1","c1","c0"],["C1","R1","c2","c1"],
+ ["c0","c1","Mm","P"],["c1","c2","Q","Mm"],["c0","P","e1","e0"],["P","Mm","e2","e1"],["Mm","Q","e3","e2"],["Q","c2","e4","e3"]];
+/* p: build phase 0..7 · s1: Space on the bottom loop · s2: Space on the shoulder loop */
+function kite(p,s1=0,s2=0){
+  const V={...SV};
+  Object.assign(V,{f0:[0,317],f1:[30,317],f2:[60,317],f3:[90,317],f4:[120,317],m1:[45,317],m2:[75,317],
+    k0:[0,380],k1:[30,380],k2:[45,380],k3:[60,380],k4:[75,380],k5:[90,380],k6:[120,380]});
+  if(p>=7)V.f2=[60,337];
+  const lerp=(n,x,t)=>{V[n]=[V[n][0]+(x-V[n][0])*t,V[n][1]]};
+  ["k0","k1","k2","k3","k4","k5","k6"].forEach((n,i)=>lerp(n,i*20,s1));
+  ["f0","f1","m1","f2","m2","f3","f4"].forEach((n,i)=>lerp(n,i*20,s2));
+  let F=TOPF.slice(0,[1,4,10][Math.min(p,2)]||10),hl=[];
+  if(p>=3){
+    const A=p===3?[["e0","e1","f1","f0"],["e1","e2","f2","f1"],["e2","e3","f3","f2"],["e3","e4","f4","f3"]]
+      :p===4?[["e0","e1","f1","f0"],["e1","e2","m1","f1"],["e2","f2","m1"],["e2","m2","f2"],["e2","e3","f3","m2"],["e3","e4","f4","f3"]]
+      :[["e0","e1","f1","f0"],["e1","e2","m1","f1"],["e2","m2","f2","m1"],["e2","e3","f3","m2"],["e3","e4","f4","f3"]];
+    const B=p===3?[["f0","f1","k1","k0"],["f1","f2","k3","k1"],["f2","f3","k5","k3"],["f3","f4","k6","k5"]]
+      :p<=5?[["f0","f1","k1","k0"],["f1","m1","f2","k3","k1"],["f2","m2","f3","k5","k3"],["f3","f4","k6","k5"]]
+      :[["f0","f1","k1","k0"],["f1","m1","k2","k1"],["m1","f2","k3","k2"],["f2","m2","k4","k3"],["m2","f3","k5","k4"],["f3","f4","k6","k5"]];
+    F=F.concat(A,B);
+    if(p===4)hl=[["e2","m1"],["e2","m2"]];
+    if(p===6)hl=[["m1","k2"],["m2","k4"]];
+  }
+  return{V,F,hl};
 }
 
 /* ── steps ── */
@@ -196,7 +211,7 @@ const S=[
    +`<g transform="translate(150,370)">${legend()}</g>`;
   stats([A.st,B.st]);
  }},
-{t:"엣지 루프와 링",
+{tool:"Select Box · Alt+클릭",sm:1,t:"엣지 루프와 링",
  b:`<p><b>엣지 루프</b>는 사각형을 가로질러 끊기지 않고 이어지는 선의 줄입니다. 그림의 선을 눌러 보세요. 같은 줄 전체가 켜집니다.</p><p>캐릭터에서는 눈·입 둘레, 관절을 감싸는 루프가 변형을 결정합니다.</p>`,
  keys:`<div class="kr"><em>루프 선택</em>편집 모드 <kbd>2</kbd> 엣지 → <kbd>Alt</kbd>+클릭</div><div class="kr"><em>링 선택</em><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+클릭 (나란한 가로대들)</div><div class="kr"><em>메뉴</em><span class="mp"><i>Select</i><s>›</s><i>Select Loops</i><s>›</s><b>Edge Loops</b></span></div>`,
  draw(){
@@ -220,12 +235,12 @@ const S=[
   sv.innerHTML=A.h+B.h+T(160,370,"N폴 · 3선 (사각형 3개가 모임)","lbl","middle")+T(440,370,"E폴 · 5선 (사각형 5개가 모임)","lbl","middle")+T(300,48,"모든 면은 사각형이지만, 가운데 점의 선 개수가 4가 아님","lbm","middle");
   stats([A.st,B.st]);
  }},
-{t:"리라우트: 1줄 → 2줄 (칼로 자르기)",
+{tool:"Knife (K)",sm:0,t:"리라우트: 1줄 → 2줄 (칼로 자르기)",
  b:`<p>영상의 첫 패턴입니다. 위는 1칸, 아래는 2칸이 되도록 칼(Knife)로 두 번 자릅니다. <b>다음 클릭</b>을 눌러 순서대로 따라가 보세요.</p><p>첫 번째 컷만 하면 아래쪽이 5각형(분홍)으로 남고, 두 번째 컷으로 사각형 3개가 됩니다. 옆으로 빠진 가로선이 <b>꺾인(리라우트된) 루프</b>입니다.</p>`,
  keys:`<div class="kr"><em>칼</em>편집 모드 <kbd>K</kbd> → 점·선 위를 클릭해 잇고 → <kbd>Enter</kbd> 확정</div><div class="kr"><em>중점</em>선 위에서 <kbd>Shift</kbd>+클릭 = 그 선의 한가운데에 점 (블렌더 2.91 이후)</div><div class="kr"><em>취소</em><kbd>Esc</kbd> · 마지막 클릭 되돌리기 <kbd>Ctrl</kbd>+<kbd>Z</kbd></div>`,
  ctl:`<button id="kprev">◀ 이전 클릭</button><button class="pri" id="knext">다음 클릭 ▶</button>`,
  draw(){
-  const s=2.4,ox=156,oy=24,V={a0:[0,0],a1:[120,0],b0:[0,40],b1:[120,40],C1:[60,80],R1:[120,80],c0:[0,120],c1:[60,120],c2:[120,120],x0:[0,160],x1:[120,160],x2:[60,160]};
+  const s=2.4,ox=156,oy=24,V={a0:[0,0],a1:[120,0],b0:[0,46],b1:[120,46],C1:[60,68],R1:[120,68],c0:[0,120],c1:[60,120],c2:[120,120],x0:[0,160],x1:[120,160],x2:[60,160]};
   const P=k=>[ox+V[k][0]*s,oy+V[k][1]*s];
   const phases=[
    {F:[["a0","a1","b1","b0"],["b0","b1","c2","c0"],["c0","c2","x1","x0"]],cut:[],say:"시작: 가로선 하나로 나뉜 띠"},
@@ -248,44 +263,53 @@ const S=[
   $("kprev").disabled=sub===0;$("knext").disabled=sub>=5;
   $("kprev").onclick=()=>{sub--;S[si].draw()};$("knext").onclick=()=>{sub++;S[si].draw()};
  }},
-{t:"늘리기: 2줄 → 4줄",
+{tool:"Knife (K)",sm:0,t:"늘리기: 2줄 → 4줄",
  b:`<p>1→2 패턴을 <b>좌우 대칭으로 두 번</b> 놓으면 2칸이 4칸이 됩니다. 이번에는 꺾인 루프가 옆으로 새지 않고 가운데에서 만나 닫혀요.</p><p>대신 양쪽에 3선 폴(N)이 하나씩 생깁니다.</p>`,
  keys:`<div class="kr"><em>칼</em><kbd>K</kbd> 왼쪽 위 점 → 면 안 → 가운데 세로선 클릭 → <kbd>Enter</kbd>, 오른쪽도 대칭으로</div><div class="kr"><em>중점</em>아래 선을 나눌 때 <kbd>Shift</kbd>+클릭</div>`,
  draw(){
-  const V={},F=[];const pick=["c0","c1","c2","d0","d1","d2","P","Mm","Q","e0","e1","e2","e3","e4","f0","f1","f2","f3","f4"];pick.forEach(k=>V[k]=SV[k]);
-  F.push(["c0","c1","d1","d0"],["c1","c2","d2","d1"],["d0","d1","Mm","P"],["d1","d2","Q","Mm"],["d0","P","e1","e0"],["P","Mm","e2","e1"],["Mm","Q","e3","e2"],["Q","d2","e4","e3"],["e0","e1","f1","f0"],["e1","e2","f2","f1"],["e2","e3","f3","f2"],["e3","e4","f4","f3"]);
-  const s=2.4,ox=156,oy=-260;const M=mesh(V,F,{s,x:ox,y:oy});
+  const K=kite(3),V=K.V,F=K.F.filter(f=>f.every(n=>V[n][1]>=115&&V[n][1]<=317));
+  const s=1.95,ox=183,oy=-216;const M=mesh(V,F,{s,x:ox,y:oy,vr:2});
   const y=v=>oy+v*s,x=v=>ox+v*s;
-  sv.innerHTML=M.h+`<line x1="${x(60)}" y1="${y(118)}" x2="${x(60)}" y2="${y(285)}" stroke="#ff8a1f" stroke-width="2" stroke-dasharray="5 5"/>`+T(x(60),y(112),"대칭선","lbm","middle")
-   +T(x(126),y(144),"2칸","lbl")+T(x(126),y(262),"4칸","lbl")+T(300,450,"주황 점선을 기준으로 1→2 패턴이 거울처럼 두 번","lbm","middle");
+  sv.innerHTML=M.h+`<line x1="${x(60)}" y1="${y(176)}" x2="${x(60)}" y2="${y(326)}" stroke="#ff8a1f" stroke-width="2" stroke-dasharray="5 5"/>`+T(x(60),y(170),"대칭선","lbm","middle")
+   +T(x(126),y(156),"2칸","lbl")+T(x(126),y(296),"4칸","lbl")+T(300,450,"주황 점선을 기준으로 1→2 패턴(대각선으로 꺾기)이 거울처럼 두 번","lbm","middle");
   stats([M.st]);
  }},
-{t:"영상 따라가기: 1 → 2 → 4 → 5 → 6",
- b:`<p>영상처럼 한 줄짜리 띠를 아래로 내려가며 칸을 늘립니다. 버튼을 눌러 단계를 하나씩 쌓아 보세요.</p><ul><li>1→2, 4→5, 5→6: 한 칸에만 1→2 패턴, 늘어난 루프는 <b>옆으로</b> 빠짐</li><li>2→4: 대칭 두 번, 루프가 가운데서 닫힘</li></ul><p>실제 모델에서는 옆으로 빠진 루프가 이웃 면으로 이어집니다.</p>`,
- ctl:`<button data-u="0">1칸</button><button data-u="1">1→2</button><button data-u="2">2→4</button><button data-u="3">4→5</button><button data-u="4">5→6</button>`,
+{tool:"Knife (K)",sm:0,t:"영상 따라가기: 1 → 2 → 4 → 6 (마름모)",
+ b:`<p>영상 0:09~0:38을 그대로 다시 그렸습니다. 아래 버튼을 차례로 눌러 보세요.</p><ul><li>1→2: 늘어난 루프가 <b>옆으로</b> 꺾여 나감</li><li>2→4: 1→2를 대칭으로 두 번</li><li>4→6: 바깥 칸은 그대로 두고 <b>가운데 2칸만 4칸</b>으로. 가운데에 마름모가 생김</li></ul><p>③ 전에는 아래 줄에 5각형(분홍)이 남는 걸 확인하세요. 칼이 윗줄의 아랫선에 점을 만들었기 때문에, 아랫줄까지 잘라 줘야 사각형이 됩니다.</p>`,
+ keys:`<div class="kr"><em>① Λ</em><kbd>K</kbd> 가운데 점 클릭 → 아랫선 2번째 칸에서 <kbd>Shift</kbd>+클릭(중점) → 다시 꼭짓점 → 3번째 칸 중점 → <kbd>Enter</kbd></div>
+  <div class="kr"><em>② 지우기</em>Λ 사이 세로선 한 토막 선택 → <kbd>X</kbd> › <span class="mp"><b>Dissolve Edges</b></span> <small>(영상엔 메뉴가 안 보임)</small></div>
+  <div class="kr"><em>③ 수직</em><kbd>K</kbd> 중점 → 맨 아래 선, 칼질 중 <kbd>A</kbd> 각도 고정 (상태 표시줄 "constraint 270 (Screen)")</div>
+  <div class="kr"><em>④ 내리기</em>점 모드 <kbd>1</kbd> → 마름모 아래 점 선택 → <kbd>G</kbd> 아래로</div>`,
+ ctl:`<button data-u="0">1칸</button><button data-u="1">1→2</button><button data-u="2">2→4</button><button data-u="3">4칸 두 줄</button><button data-u="4">① Λ 칼질</button><button data-u="5">② 가운데 선 지우기</button><button data-u="6">③ 수직 칼질</button><button data-u="7">④ 점 내리기</button>`,
  draw(){
-  const lim=[40,160,280,400,520][Math.min(sub,4)];
-  const V=stripV(0),F=SF.filter(f=>f.every(k=>V[k][1]<=lim));
-  const s=.82,ox=250,oy=12;const M=mesh(V,F,{s,x:ox,y:oy,vr:2});
+  const p=Math.min(sub,7),{V,F,hl}=kite(p);
+  const s=1.06,ox=236,oy=22;const M=mesh(V,F,{s,x:ox,y:oy,vr:1.8,hl});
   let h=M.h;const y=v=>oy+v*s,x=v=>ox+v*s;
-  [[20,"1칸"],[140,"2칸"],[260,"4칸"],[380,"5칸"],[500,"6칸"]].forEach(([yy,t])=>{if(yy<lim)h+=T(x(-12),y(yy)+4,t,"lbl","end")});
-  [["R1",1],["R2",3],["R3",4]].forEach(([k,u])=>{if(sub>=u)h+=arrow(x(120),y(SV[k][1]),34,"루프가 옆으로")});
+  [[40,"1칸",0],[150,"2칸",1],[245,"4칸",2],[292,"A줄",3],[350,"B줄",3]].forEach(([yy,t,u])=>{if(p>=u)h+=T(x(-10),y(yy)+4,t,"lbl","end")});
+  if(p>=1)h+=arrow(x(120),y(115),30,"루프가 옆으로");
+  if(p>=6)h+=T(x(130),y(352),p>=7?"6칸":"6칸 (마름모는 아직 납작)","lbl");
+  const say=["1칸에서 시작","1→2: 꺾인 루프가 옆으로 나감","2→4: 1→2를 대칭으로 두 번","4칸 두 줄 · 위를 A줄, 아래를 B줄로 부름 (0:28)","① Λ 칼질 (0:29~0:32) · B줄 가운데 두 칸이 5각형이 됨","② 가운데 선 한 토막을 지워 삼각형 둘을 사각형 하나로 (0:32~0:33)","③ 두 중점에서 맨 아래까지 수직 칼질 (0:33~0:36) · 5각형 해소","④ 아래 꼭짓점을 내려 마름모 완성 (0:37~0:38) · 위 E폴, 아래 N폴"][p];
+  h+=T(300,452,say,"lbl","middle");
   sv.innerHTML=h;stats([M.st]);
-  $("sctl").querySelectorAll("button").forEach(b=>{b.setAttribute("aria-pressed",+b.dataset.u===sub);b.onclick=()=>{sub=+b.dataset.u;S[si].draw()}});
+  $("sctl").querySelectorAll("button").forEach(b=>{b.setAttribute("aria-pressed",+b.dataset.u===p);b.onclick=()=>{sub=+b.dataset.u;S[si].draw()}});
  }},
-{t:"간격 고르게: LoopTools › Space",
- b:`<p>칸을 늘리고 나면 아래쪽 간격이 들쭉날쭉합니다(5칸, 6칸 줄). 가로 루프를 고르고 <b>Space</b>를 쓰면 점들이 같은 간격으로 퍼집니다.</p><p>LoopTools는 블렌더 4.2부터 기본 포함이 아니라 익스텐션으로 설치합니다.</p>`,
+{tool:"LoopTools › Space",sm:1,t:"간격 고르게: LoopTools › Space 두 번",
+ b:`<p>칼질 직후에는 가운데만 촘촘하고 바깥 칸은 넓습니다. 영상(0:40~0:47)은 루프 두 개에 차례로 <b>Space</b>를 씁니다.</p><ul><li>① 맨 아래 테두리 루프 → 아래 점 7개가 같은 간격</li><li>② 마름모 어깨를 지나는 가운데 루프 → 어깨가 벌어지며 부채꼴로 이어짐</li></ul><p>밀도가 서서히 바뀌어야 서브디비전·변형 때 줄무늬가 안 생깁니다. LoopTools는 블렌더 4.2부터 익스텐션으로 설치합니다.</p>`,
  keys:`<div class="kr"><em>설치</em><span class="mp"><i>Edit</i><s>›</s><i>Preferences</i><s>›</s><i>Get Extensions</i><s>›</s><b>LoopTools</b></span> Install</div><div class="kr"><em>실행</em>루프 <kbd>Alt</kbd>+클릭 → 우클릭 <span class="mp"><i>LoopTools</i><s>›</s><b>Space</b></span></div>`,
- ctl:`<button class="pri" id="spc">Space 적용</button><button id="spr">되돌리기</button>`,
+ ctl:`<button class="pri" id="sp1">① 아래 루프 Space</button><button class="pri" id="sp2">② 가운데 루프 Space</button><button id="spr">되돌리기</button>`,
  draw(){
-  const k=anim,V=stripV(k);const F=SF.filter(f=>f.every(n=>V[n][1]>=240));
-  const s=1.25,ox=225,oy=-290;const M=mesh(V,F,{s,x:ox,y:oy,vr:2.2});
-  const y=v=>oy+v*s;let h=M.h;
-  if(k<1)[360,400,480,520].forEach(r=>{h+=`<line x1="${ox-8}" y1="${y(r)}" x2="${ox+150*s}" y2="${y(r)}" stroke="#ff8a1f" stroke-width="5" stroke-opacity=".35"/>`});
-  h+=T(300,450,k<1?"주황 줄 = 고를 루프 · 간격이 제각각":"같은 간격으로 정리됨","lbl","middle");
+  const st=S[si].st||(S[si].st={a:0,b:0});
+  const {V,F}=kite(7,st.a,st.b);
+  const s=1.9,ox=186,oy=-326;const M=mesh(V,F.filter(f=>f.every(n=>V[n][1]>=186)),{s,x:ox,y:oy,vr:2});
+  const y=v=>oy+v*s,x=v=>ox+v*s;let h=M.h;
+  const loop=(names,on)=>on?`<polyline points="${names.map(n=>[x(V[n][0]),y(V[n][1])]).join(" ")}" fill="none" stroke="#ff8a1f" stroke-width="7" stroke-opacity=".35" stroke-linejoin="round"/>`:"";
+  h+=loop(["k0","k1","k2","k3","k4","k5","k6"],st.a<1)+loop(["f0","f1","m1","f2","m2","f3","f4"],st.a>=1&&st.b<1);
+  h+=T(300,452,st.b>=1?"완성: 가운데에서 바깥으로 밀도가 서서히 바뀜 (0:47)":st.a>=1?"② 주황 = 마름모 어깨를 지나는 가운데 루프 (0:44~0:46)":"① 주황 = 맨 아래 테두리 루프 (0:40~0:43)","lbl","middle");
   sv.innerHTML=h;stats([M.st]);
-  const run=to=>{if(still){anim=to;S[si].draw();return}const from=anim,t0=performance.now();const f=t=>{const p=Math.min(1,(t-t0)/600);anim=from+(to-from)*(1-(1-p)**3);S[si].draw();if(p<1&&si===6)requestAnimationFrame(f)};requestAnimationFrame(f)};
-  $("spc").onclick=()=>run(1);$("spr").onclick=()=>run(0);$("spc").disabled=k>=1;$("spr").disabled=k<=0;
+  const run=(key,to)=>{if(still){st[key]=to;S[si].draw();return}const from=st[key],t0=performance.now();const f=t=>{const q=Math.min(1,(t-t0)/600);st[key]=from+(to-from)*(1-(1-q)**3);S[si].draw();if(q<1&&S[si]===me)requestAnimationFrame(f)};requestAnimationFrame(f)};
+  const me=S[si];
+  $("sp1").onclick=()=>run("a",1);$("sp2").onclick=()=>run("b",1);$("spr").onclick=()=>{st.a=0;st.b=0;S[si].draw()};
+  $("sp1").disabled=st.a>=1;$("sp2").disabled=st.a<1||st.b>=1;$("spr").disabled=!st.a&&!st.b;
  }},
 {t:"줄이기·끝내기: 3 → 1, U자 루프",
  b:`<p>반대로 칸을 줄이는 대표 패턴입니다. 위 3칸이 아래 1칸으로, 모두 사각형인 채로 모입니다.</p><p>주황 선을 보세요. 위에서 내려온 두 루프가 <b>U자로 이어져 끝납니다</b>. 이게 루프를 "끝내는(terminate)" 방법입니다. 아래에서 위로 읽으면 늘리기가 됩니다.</p>`,
@@ -371,13 +395,15 @@ function legend(){return`<rect x="0" y="0" width="16" height="12" class="f-q" st
 $("strip").innerHTML=S.map((s,i)=>`<button data-i="${i}">${i+1}. ${s.t.split(/[:：]/)[0].replace(/\?$/,"")}</button>`).join("");
 $("strip").onclick=e=>{const b=e.target.closest("button");if(b)go(+b.dataset.i)};
 $("prev").onclick=()=>go(si-1);$("next").onclick=()=>go(si+1);
-function go(i){si=Math.max(0,Math.min(S.length-1,i));sub=0;anim=0;render()}
+function go(i){si=Math.max(0,Math.min(S.length-1,i));sub=0;anim=0;if(S[si].st)S[si].st={a:0,b:0};render()}
 function render(){
   const s=S[si];
   $("snum").textContent=`${si+1} / ${S.length}`;$("stitle").textContent=s.t;$("sbody").innerHTML=s.b;
   $("skeys").innerHTML=s.keys||"";$("skeys").hidden=!s.keys;$("sctl").innerHTML=s.ctl||"";$("sctl").hidden=!s.ctl;
   $("prev").disabled=si===0;$("next").disabled=si===S.length-1;
   [...$("strip").children].forEach((b,i)=>{if(i===si)b.setAttribute("aria-current","step");else b.removeAttribute("aria-current")});
+  $("vtool").textContent=s.tool||"Select Box";
+  [...$("vsm").children].forEach((x,i)=>x.classList.toggle("on",i===(s.sm??0)));
   s.draw();
 }
 document.addEventListener("keydown",e=>{if(e.target.closest("input"))return;if(e.key==="ArrowRight"){go(si+1)}else if(e.key==="ArrowLeft"){go(si-1)}});
